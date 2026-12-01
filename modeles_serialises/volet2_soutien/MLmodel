@@ -1,0 +1,54 @@
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.13.18
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.9.1
+    skops_trusted_types: null
+is_signature_from_type_hint: false
+mlflow_version: 3.18.0
+model_id: null
+model_size_bytes: 10199
+model_uuid: 0497c162ee9d484cb488e09aa840a270
+prompts: null
+saved_input_example_info:
+  artifact_path: input_example.json
+  pandas_orient: split
+  serving_input_path: serving_input_example.json
+  type: dataframe
+signature:
+  inputs: '[{"type": "double", "name": "age", "required": true}, {"type": "double",
+    "name": "year_of_study", "required": true}, {"type": "double", "name": "daily_ai_tool_usage_hrs",
+    "required": true}, {"type": "double", "name": "ai_replaces_own_thinking_score",
+    "required": true}, {"type": "double", "name": "ai_dependency_score", "required":
+    true}, {"type": "double", "name": "placement_anxiety_score", "required": true},
+    {"type": "double", "name": "fear_of_job_loss_to_ai", "required": true}, {"type":
+    "double", "name": "interview_anxiety_score", "required": true}, {"type": "double",
+    "name": "career_clarity_score", "required": true}, {"type": "double", "name":
+    "resume_confidence_score", "required": true}, {"type": "double", "name": "internship_experience",
+    "required": true}, {"type": "double", "name": "weekly_job_application_count",
+    "required": true}, {"type": "double", "name": "skill_development_courses_taken",
+    "required": true}, {"type": "double", "name": "daily_study_hours", "required":
+    true}, {"type": "double", "name": "self_learning_hours_per_week", "required":
+    true}, {"type": "double", "name": "social_media_hrs_per_day", "required": true},
+    {"type": "double", "name": "sleep_hours", "required": true}, {"type": "double",
+    "name": "stress_level", "required": true}, {"type": "double", "name": "motivation_score",
+    "required": true}, {"type": "string", "name": "college_tier", "required": true},
+    {"type": "string", "name": "uses_ai_for_assignments", "required": true}, {"type":
+    "string", "name": "gender", "required": true}, {"type": "string", "name": "degree_type",
+    "required": true}, {"type": "string", "name": "stream", "required": true}, {"type":
+    "string", "name": "urban_or_rural", "required": true}, {"type": "string", "name":
+    "primary_ai_tools_used", "required": true}, {"type": "double", "name": "burnout_score",
+    "required": true}]'
+  outputs: '[{"type": "tensor", "tensor-spec": {"dtype": "int64", "shape": [-1]}}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-12-01 03:11:38.596105'
