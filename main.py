@@ -20,7 +20,8 @@ from pydantic import BaseModel, Field, ValidationError   # Pydantic : validation
 
 from configuration import (
     CATEGORIES_ORDINALES, CHEMIN_MODELE_VOLET1, CHEMIN_MODELE_VOLET2, CHEMIN_PAGE_ACCUEIL, CHEMIN_PAGE_TABLEAU_DE_BORD, CHEMIN_REGISTRE, COLONNES_VOLET1,
-    COLONNES_VOLET2, GROUPES_FORMULAIRE, LIBELLES_FRANCAIS, NOMS_NIVEAUX_RISQUE, SEUIL_DECISION_SOUTIEN,
+    COLONNES_VOLET2, GROUPES_FORMULAIRE, LIBELLES_FRANCAIS, NOMS_NIVEAUX_RISQUE, POIDS_INDICE_RISQUE,
+    SCORE_EPUISEMENT_TYPIQUE, SEUIL_DECISION_SOUTIEN,
     VALEURS_NOMINALES,
 )
 from exemples_demo import EXEMPLES_ETUDIANTS
@@ -119,8 +120,22 @@ class DonneesEtudiant(BaseModel):
 
 
 class DonneesSoutien(DonneesEtudiant):
-    """Volet 2 : mêmes variables + le score d'épuisement (variable explicative du volet 2)."""
-    burnout_score: int = Field(ge=1, le=10)
+    """Volet 2 : mêmes variables + le score d'épuisement (variable explicative du volet 2).
+    Pour un nouvel étudiant ce score est inconnu : s'il est absent, l'API l'estime avec le modèle du volet 1."""
+    burnout_score: Optional[float] = Field(default=None, ge=1, le=10)
+
+
+def estimer_score_epuisement(tableau_volet1: pd.DataFrame) -> float:
+    """Score d'épuisement attendu = moyenne des scores typiques de chaque niveau, pondérée par les probabilités du volet 1."""
+    probabilites = modele_risque.predict_proba(tableau_volet1)[0]
+    score = sum(float(probabilite) * SCORE_EPUISEMENT_TYPIQUE[int(classe)]
+                for classe, probabilite in zip(modele_risque.classes_, probabilites))
+    return round(score, 2)
+
+
+def calculer_indice_risque(classes, probabilites) -> float:
+    return round(100 * sum(float(probabilite) * POIDS_INDICE_RISQUE[int(classe)]
+                           for classe, probabilite in zip(classes, probabilites)), 1)
 
 
 def construire_tableau(donnees: BaseModel, colonnes: list) -> pd.DataFrame:
@@ -237,6 +252,7 @@ def predire():
             "niveau_risque": NOMS_NIVEAUX_RISQUE[code_niveau],
             "probabilites": {NOMS_NIVEAUX_RISQUE[int(classe)]: round(float(probabilite), 4)
                              for classe, probabilite in zip(modele_risque.classes_, probabilites)},
+            "indice_risque": calculer_indice_risque(modele_risque.classes_, probabilites),
             "facteurs_principaux": facteurs,
             "type_soutien_suggere": suggerer_type_de_soutien(contributions) if code_niveau == 2 else None,
             "avertissement": AVERTISSEMENT,
@@ -258,6 +274,9 @@ def predire_soutien():
         return jsonify({"erreur": "Aucun JSON fourni"}), 400
     try:
         donnees = DonneesSoutien(**donnees_json)
+        score_fourni = donnees.burnout_score is not None
+        if not score_fourni:   # nouvel étudiant : le score d'épuisement vient du volet 1, il n'est pas saisi à la main
+            donnees.burnout_score = estimer_score_epuisement(construire_tableau(donnees, COLONNES_VOLET1))
         tableau = construire_tableau(donnees, COLONNES_VOLET2)
 
         probabilite_oui = float(modele_soutien.predict_proba(tableau)[0][1])
@@ -266,6 +285,8 @@ def predire_soutien():
         resultats = {
             "consultera_un_conseiller": bool(consultera),
             "probabilite_oui": round(probabilite_oui, 4),
+            "score_epuisement_utilise": donnees.burnout_score,
+            "score_epuisement_estime_par_le_modele": not score_fourni,
             "seuil_decision": SEUIL_DECISION_SOUTIEN,
             "avertissement": AVERTISSEMENT,
         }

@@ -83,8 +83,23 @@ def test_volet2_prediction_valide():
     assert isinstance(resultats["consultera_un_conseiller"], bool)
 
 
-def test_volet2_exige_burnout_score():
-    assert client_de_test.post("/predire-soutien", json=ETUDIANT_RISQUE_ELEVE).status_code == 400
+def test_volet2_estime_le_score_d_epuisement_quand_absent():
+    resultats = client_de_test.post("/predire-soutien", json=ETUDIANT_RISQUE_ELEVE).get_json()["resultats"]
+    assert resultats["score_epuisement_estime_par_le_modele"] is True
+    assert 1 <= resultats["score_epuisement_utilise"] <= 10
+
+
+def test_score_estime_plus_haut_pour_etudiant_a_risque_eleve():
+    faible = client_de_test.post("/predire-soutien", json=ETUDIANT_FAIBLE_RISQUE).get_json()["resultats"]
+    eleve = client_de_test.post("/predire-soutien", json=ETUDIANT_RISQUE_ELEVE).get_json()["resultats"]
+    assert eleve["score_epuisement_utilise"] > faible["score_epuisement_utilise"]
+
+
+def test_indice_de_risque_bouge_avec_l_anxiete():
+    base = dict(ETUDIANT_FAIBLE_RISQUE)
+    indices = [client_de_test.post("/predire", json={**base, "placement_anxiety_score": valeur})
+               .get_json()["resultats"]["indice_risque"] for valeur in (1, 10)]
+    assert indices[1] > indices[0]
 
 
 def test_champ_manquant_refuse():

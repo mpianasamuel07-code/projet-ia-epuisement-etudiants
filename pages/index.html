@@ -26,7 +26,15 @@
   button:disabled { opacity:.6; cursor:wait; }
   .exemples { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; align-items:center; }
   .note { font-size:.85rem; color:var(--gris); }
-  .resultat { margin-top:18px; padding:16px; border:1px solid var(--bord); border-radius:8px; background:#fbfcfe; display:none; }
+  .deux-colonnes { display:grid; grid-template-columns:1fr 380px; gap:20px; align-items:start; }
+  .colonne-resultat { position:sticky; top:10px; display:grid; gap:12px; }
+  @media (max-width:980px) { .deux-colonnes { grid-template-columns:1fr; } .colonne-resultat { position:static; } }
+  .delta { font-size:.8rem; font-weight:600; margin-left:6px; } .delta.plus { color:var(--eleve); } .delta.moins { color:var(--faible); } .delta.nul { color:var(--gris); }
+  .jauge { position:relative; height:16px; border-radius:8px; background:linear-gradient(90deg,#2e8b57,#d98a00,#c0392b); margin:8px 0 4px; }
+  .jauge .curseur { position:absolute; top:-4px; width:6px; height:24px; background:#1f2933; border-radius:3px; border:1px solid #fff; transition:left .35s ease; }
+  .grand { font-size:1.8rem; font-weight:700; }
+  .champ-change input, .champ-change select { border-color:var(--accent); box-shadow:0 0 0 2px rgba(47,93,158,.18); }
+  .resultat { padding:16px; border:1px solid var(--bord); border-radius:8px; background:#fbfcfe; display:none; }
   .badge { display:inline-block; padding:6px 16px; border-radius:20px; color:#fff; font-weight:700; font-size:1.15rem; }
   .Faible { background:var(--faible); } .Moyen { background:var(--moyen); } .Élevé { background:var(--eleve); }
   .barre { display:flex; align-items:center; gap:10px; margin:5px 0; font-size:.9rem; }
@@ -60,13 +68,17 @@
 
 <section id="demo">
   <h2>1. Essayer l'API : estimer le niveau de risque d'un étudiant</h2>
-  <p class="note">Choisissez un exemple ou remplissez le formulaire, puis cliquez sur « Estimer ». La page appelle les mêmes endpoints
-     que n'importe quel client (<code>POST /predire</code> et <code>POST /predire-soutien</code>).</p>
+  <p class="note">Choisissez un exemple, puis modifiez n'importe quelle variable : le résultat se recalcule tout de suite et montre
+     <strong>de combien</strong> il change (flèches ▲ ▼). La page appelle les mêmes endpoints que n'importe quel client
+     (<code>POST /predire</code> et <code>POST /predire-soutien</code>).</p>
   <div class="exemples" id="boutonsExemples"><strong>Exemples :</strong></div>
-  <form id="formulaire"></form>
-  <p><button class="principal" id="boutonPredire" type="button">Estimer le niveau de risque (Volet 1)</button></p>
-  <div class="resultat" id="resultatVolet1" aria-live="polite"></div>
-  <div class="resultat" id="resultatVolet2" aria-live="polite"></div>
+  <div class="deux-colonnes">
+    <form id="formulaire"></form>
+    <div class="colonne-resultat">
+      <div class="resultat" id="resultatVolet1" aria-live="polite"></div>
+      <div class="resultat" id="resultatVolet2" aria-live="polite"></div>
+    </div>
+  </div>
 </section>
 
 <section id="jalons">
@@ -141,16 +153,24 @@
 <script>
 const NIVEAUX = ["Faible", "Moyen", "Élevé"];
 const COULEURS = { "Faible": "#2e8b57", "Moyen": "#d98a00", "Élevé": "#c0392b" };
-const SCORE_TYPIQUE = { "Faible": 3, "Moyen": 6, "Élevé": 8 };
 let description = null;
-let dernierNiveau = null;
-let dernieresDonnees = null;
+let precedent = null;          // dernier résultat affiché, pour calculer les variations
+let minuterie = null;
+let numeroRequete = 0;
 
 function creerElement(balise, texte, classe) {
   const element = document.createElement(balise);
   if (texte !== undefined) element.textContent = texte;
   if (classe) element.className = classe;
   return element;
+}
+
+function creerVariation(difference, unite, inverse) {
+  // difference > 0 : le risque (ou la probabilité) monte
+  const arrondie = Math.round(difference * 10) / 10;
+  if (arrondie === 0 || precedent === null) return creerElement("span", "", "delta nul");
+  const monte = arrondie > 0;
+  return creerElement("span", (monte ? "▲ +" : "▼ ") + arrondie.toFixed(1).replace("-", "−") + " " + unite, "delta " + ((monte !== !!inverse) ? "plus" : "moins"));
 }
 
 function construireFormulaire() {
@@ -173,6 +193,7 @@ function construireFormulaire() {
         if (champ.facultatif) controle.placeholder = "laisser vide si inconnu";
       }
       controle.name = champ.nom;
+      controle.addEventListener("input", () => { etiquette.classList.add("champ-change"); planifierCalcul(); });
       etiquette.appendChild(controle);
       grille.appendChild(etiquette);
     });
@@ -187,8 +208,9 @@ function chargerExemple(nomExemple) {
     const controle = document.querySelector('[name="' + nom + '"]');
     if (controle) controle.value = exemple[nom];
   });
-  document.getElementById("resultatVolet1").style.display = "none";
-  document.getElementById("resultatVolet2").style.display = "none";
+  document.querySelectorAll(".champ-change").forEach(e => e.classList.remove("champ-change"));
+  precedent = null;              // nouvel étudiant : pas de variation à afficher
+  calculer();
 }
 
 function lireFormulaire() {
@@ -208,9 +230,25 @@ async function appeler(route, donnees) {
   return corps.resultats;
 }
 
-function afficherErreur(zone, erreur) {
-  zone.replaceChildren(creerElement("p", "Entrée refusée ou erreur : " + erreur.message, "erreur"));
+function afficherErreur(erreur) {
+  const zone = document.getElementById("resultatVolet1");
+  zone.replaceChildren(creerElement("p", "Entrée refusée ou incomplète : " + erreur.message, "erreur"));
   zone.style.display = "block";
+  document.getElementById("resultatVolet2").style.display = "none";
+}
+
+function planifierCalcul() { clearTimeout(minuterie); minuterie = setTimeout(calculer, 250); }
+
+async function calculer() {
+  const numero = ++numeroRequete;
+  const donnees = lireFormulaire();
+  try {
+    const [volet1, volet2] = await Promise.all([appeler("/predire", donnees), appeler("/predire-soutien", donnees)]);
+    if (numero !== numeroRequete) return;                    // une réponse plus récente existe déjà
+    afficherVolet1(volet1);
+    afficherVolet2(volet2);
+    precedent = { indice: volet1.indice_risque, probabilites: volet1.probabilites, oui: volet2.probabilite_oui };
+  } catch (erreur) { if (numero === numeroRequete) afficherErreur(erreur); }
 }
 
 function afficherVolet1(resultats) {
@@ -218,6 +256,15 @@ function afficherVolet1(resultats) {
   zone.replaceChildren();
   zone.appendChild(creerElement("p", "Niveau de risque d'épuisement estimé :"));
   zone.appendChild(creerElement("span", resultats.niveau_risque, "badge " + resultats.niveau_risque));
+
+  const ligneIndice = creerElement("p");
+  ligneIndice.append("Indice de risque : ", creerElement("span", resultats.indice_risque.toFixed(1) + " / 100", "grand"),
+    creerVariation(precedent ? resultats.indice_risque - precedent.indice : 0, "pts"));
+  zone.appendChild(ligneIndice);
+  const jauge = creerElement("div", undefined, "jauge"), curseur = creerElement("div", undefined, "curseur");
+  curseur.style.left = "calc(" + resultats.indice_risque + "% - 3px)"; jauge.appendChild(curseur); zone.appendChild(jauge);
+  zone.appendChild(creerElement("p", "0 = Faible sûr · 100 = Élevé sûr. L'indice bouge à chaque variable, même quand le niveau reste le même.", "note"));
+
   zone.appendChild(creerElement("h3", "Probabilité par niveau"));
   NIVEAUX.forEach(niveau => {
     const pourcentage = Math.round(resultats.probabilites[niveau] * 1000) / 10;
@@ -227,7 +274,9 @@ function afficherVolet1(resultats) {
     const remplissage = creerElement("div", undefined, "remplissage");
     remplissage.style.width = pourcentage + "%"; remplissage.style.background = COULEURS[niveau];
     piste.appendChild(remplissage); ligne.appendChild(piste);
-    ligne.appendChild(creerElement("span", pourcentage.toFixed(1) + " %", "pct"));
+    const valeur = creerElement("span", pourcentage.toFixed(1) + " %", "pct"); valeur.style.width = "150px"; valeur.style.textAlign = "left";
+    valeur.appendChild(creerVariation(precedent ? pourcentage - precedent.probabilites[niveau] * 100 : 0, "pts", niveau === "Faible"));
+    ligne.appendChild(valeur);
     zone.appendChild(ligne);
   });
   zone.appendChild(creerElement("h3", "Facteurs qui expliquent ce résultat"));
@@ -249,50 +298,21 @@ function afficherVolet1(resultats) {
     zone.appendChild(paragraphe);
   }
   zone.appendChild(creerElement("p", resultats.avertissement, "avertissement"));
-
-  // Volet 2
-  zone.appendChild(creerElement("h3", "Volet 2 – Propension à consulter un conseiller"));
-  const note = creerElement("p", "Le modèle du volet 2 demande le score d'épuisement. Pour un nouvel étudiant il est inconnu : on propose une valeur typique du niveau prédit, modifiable.", "note");
-  zone.appendChild(note);
-  const etiquette = creerElement("label", description.libelle_burnout_score);
-  etiquette.style.maxWidth = "280px";
-  const champScore = document.createElement("input");
-  champScore.type = "number"; champScore.min = 1; champScore.max = 10; champScore.step = 1; champScore.id = "scoreEpuisement";
-  champScore.value = SCORE_TYPIQUE[resultats.niveau_risque];
-  etiquette.appendChild(champScore);
-  zone.appendChild(etiquette);
-  const bouton = creerElement("button", "Estimer la propension à consulter (Volet 2)");
-  bouton.type = "button"; bouton.style.marginTop = "10px";
-  bouton.addEventListener("click", lancerVolet2);
-  zone.appendChild(bouton);
   zone.style.display = "block";
 }
 
-async function lancerVolet2() {
+function afficherVolet2(resultats) {
   const zone = document.getElementById("resultatVolet2");
-  try {
-    const donnees = Object.assign({}, dernieresDonnees, { burnout_score: Number(document.getElementById("scoreEpuisement").value) });
-    const resultats = await appeler("/predire-soutien", donnees);
-    zone.replaceChildren();
-    const consultera = resultats.consultera_un_conseiller;
-    zone.appendChild(creerElement("p", "Consultera probablement un conseiller : " + (consultera ? "OUI" : "NON"), consultera ? "oui" : "non"));
-    zone.appendChild(creerElement("p", "Probabilité de « oui » : " + (resultats.probabilite_oui * 100).toFixed(1)
-      + " % (seuil de décision : " + (resultats.seuil_decision * 100).toFixed(0) + " %)"));
-    zone.appendChild(creerElement("p", resultats.avertissement, "avertissement"));
-    zone.style.display = "block";
-  } catch (erreur) { afficherErreur(zone, erreur); }
-}
-
-async function lancerVolet1() {
-  const bouton = document.getElementById("boutonPredire");
-  const zone = document.getElementById("resultatVolet1");
-  document.getElementById("resultatVolet2").style.display = "none";
-  bouton.disabled = true;
-  try {
-    dernieresDonnees = lireFormulaire();
-    afficherVolet1(await appeler("/predire", dernieresDonnees));
-  } catch (erreur) { afficherErreur(zone, erreur); }
-  bouton.disabled = false;
+  zone.replaceChildren(creerElement("h3", "Volet 2 – Propension à consulter un conseiller"));
+  const consultera = resultats.consultera_un_conseiller;
+  zone.appendChild(creerElement("p", "Consultera probablement un conseiller : " + (consultera ? "OUI" : "NON"), consultera ? "oui" : "non"));
+  const ligne = creerElement("p");
+  ligne.append("Probabilité de « oui » : " + (resultats.probabilite_oui * 100).toFixed(1) + " % (seuil : " + (resultats.seuil_decision * 100).toFixed(0) + " %)",
+    creerVariation(precedent ? (resultats.probabilite_oui - precedent.oui) * 100 : 0, "pts", true));
+  zone.appendChild(ligne);
+  zone.appendChild(creerElement("p", "Score d'épuisement utilisé : " + resultats.score_epuisement_utilise.toFixed(1)
+    + " / 10, calculé automatiquement à partir du Volet 1 (non modifiable à la main).", "note"));
+  zone.style.display = "block";
 }
 
 async function demarrer() {
@@ -305,8 +325,7 @@ async function demarrer() {
     bouton.addEventListener("click", () => chargerExemple(nom));
     conteneur.appendChild(bouton);
   });
-  chargerExemple(Object.keys(description.exemples)[0]);
-  document.getElementById("boutonPredire").addEventListener("click", lancerVolet1);
+  chargerExemple(Object.keys(description.exemples)[1]);
 }
 demarrer();
 </script>

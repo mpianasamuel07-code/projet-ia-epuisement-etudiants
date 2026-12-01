@@ -115,3 +115,8 @@ GROUPES_TYPE_SOUTIEN = {
 # ----- Tableau de bord du personnel -----
 CHEMIN_REGISTRE = DOSSIER_RACINE / "registre" / "registre_etudiants.json"
 CHEMIN_PAGE_TABLEAU_DE_BORD = DOSSIER_RACINE / "pages" / "tableau_de_bord.html"
+
+# Indice de risque continu (0 à 100) : 0 = sûrement « Faible », 100 = sûrement « Élevé ». Bouge à chaque changement de variable.
+POIDS_INDICE_RISQUE = {0: 0.0, 1: 0.5, 2: 1.0}
+# Score d'épuisement typique de chaque niveau (milieu de 1–4, 5–6, 7–10) : sert à estimer burnout_score pour le volet 2
+SCORE_EPUISEMENT_TYPIQUE = {0: 2.5, 1: 5.5, 2: 8.5}
