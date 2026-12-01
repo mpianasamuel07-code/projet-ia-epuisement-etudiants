@@ -13,7 +13,7 @@ from exemples import ETUDIANT_FAIBLE_RISQUE, ETUDIANT_RISQUE_ELEVE
 url_base = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000").rstrip("/")
 
 # Test du endpoint d'accueil
-reponse = requests.get(f"{url_base}/")
+reponse = requests.get(f"{url_base}/api")
 print("Réponse du endpoint d'accueil:", reponse.text)
 
 # Test du endpoint de santé

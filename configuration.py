@@ -57,3 +57,61 @@ def convertir_score_en_niveau(score_epuisement: float) -> int:
     if score_epuisement <= 6:
         return 1
     return 2
+
+
+# ----- Affichage (page de démonstration) -----
+CHEMIN_METRIQUES = DOSSIER_RACINE / "modeles_serialises" / "metriques.json"
+CHEMIN_PAGE_ACCUEIL = DOSSIER_RACINE / "pages" / "index.html"
+
+LIBELLES_FRANCAIS = {
+    "age": "Âge",
+    "gender": "Genre",
+    "degree_type": "Type de diplôme",
+    "stream": "Filière",
+    "year_of_study": "Année d'études (1 à 4)",
+    "college_tier": "Niveau de l'établissement",
+    "urban_or_rural": "Milieu",
+    "daily_ai_tool_usage_hrs": "Heures d'IA par jour",
+    "primary_ai_tools_used": "Outil d'IA principal",
+    "uses_ai_for_assignments": "Usage de l'IA pour les travaux",
+    "ai_replaces_own_thinking_score": "L'IA remplace la réflexion personnelle (1 à 5)",
+    "ai_dependency_score": "Dépendance à l'IA (1 à 10)",
+    "placement_anxiety_score": "Anxiété liée au placement (1 à 10)",
+    "fear_of_job_loss_to_ai": "Peur de perdre son emploi à cause de l'IA (1 à 5)",
+    "interview_anxiety_score": "Anxiété liée aux entrevues (1 à 10)",
+    "career_clarity_score": "Clarté du projet de carrière (1 à 10)",
+    "resume_confidence_score": "Confiance dans son CV (1 à 5)",
+    "internship_experience": "Expérience de stage (0 à 4)",
+    "weekly_job_application_count": "Candidatures par semaine (0 à 35)",
+    "skill_development_courses_taken": "Cours de développement de compétences (0 à 10)",
+    "daily_study_hours": "Heures d'étude par jour",
+    "self_learning_hours_per_week": "Heures d'autoapprentissage par semaine",
+    "social_media_hrs_per_day": "Heures de réseaux sociaux par jour",
+    "sleep_hours": "Heures de sommeil par jour",
+    "stress_level": "Niveau de stress (1 à 10)",
+    "motivation_score": "Niveau de motivation (1 à 10)",
+    "burnout_score": "Score d'épuisement (1 à 10)",
+}
+
+GROUPES_FORMULAIRE = [
+    ("Profil", ["age", "gender", "degree_type", "stream", "year_of_study", "college_tier", "urban_or_rural"]),
+    ("Usage de l'IA", ["daily_ai_tool_usage_hrs", "primary_ai_tools_used", "uses_ai_for_assignments",
+                       "ai_replaces_own_thinking_score", "ai_dependency_score"]),
+    ("Carrière", ["placement_anxiety_score", "fear_of_job_loss_to_ai", "interview_anxiety_score",
+                  "career_clarity_score", "resume_confidence_score"]),
+    ("Préparation", ["internship_experience", "weekly_job_application_count", "skill_development_courses_taken"]),
+    ("Habitudes et état psychologique", ["daily_study_hours", "self_learning_hours_per_week",
+                                          "social_media_hrs_per_day", "sleep_hours", "stress_level", "motivation_score"]),
+]
+
+# Règle de type de soutien : groupes de facteurs du cahier de charges (hypothèse de conception, à valider au Jalon 3)
+GROUPES_TYPE_SOUTIEN = {
+    "Soutien psychologique": ["stress_level", "motivation_score", "sleep_hours"],
+    "Soutien carrière": ["placement_anxiety_score", "interview_anxiety_score",
+                         "career_clarity_score", "resume_confidence_score"],
+    "Encadrement de l'usage de l'IA": ["ai_dependency_score", "ai_replaces_own_thinking_score"],
+}
+
+# ----- Tableau de bord du personnel -----
+CHEMIN_REGISTRE = DOSSIER_RACINE / "registre" / "registre_etudiants.json"
+CHEMIN_PAGE_TABLEAU_DE_BORD = DOSSIER_RACINE / "pages" / "tableau_de_bord.html"

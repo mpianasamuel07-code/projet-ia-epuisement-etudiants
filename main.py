@@ -15,13 +15,16 @@ from typing import Literal, Optional
 
 import mlflow.sklearn                       # relire les modèles sérialisés avec MLflow
 import pandas as pd                         # transformer les données en DataFrame pour le modèle
-from flask import Flask, jsonify, request   # Flask : micro-framework web
+from flask import Flask, jsonify, request, send_file   # Flask : micro-framework web
 from pydantic import BaseModel, Field, ValidationError   # Pydantic : validation des données reçues
 
 from configuration import (
-    CATEGORIES_ORDINALES, CHEMIN_MODELE_VOLET1, CHEMIN_MODELE_VOLET2, COLONNES_VOLET1,
-    COLONNES_VOLET2, NOMS_NIVEAUX_RISQUE, SEUIL_DECISION_SOUTIEN, VALEURS_NOMINALES,
+    CATEGORIES_ORDINALES, CHEMIN_MODELE_VOLET1, CHEMIN_MODELE_VOLET2, CHEMIN_PAGE_ACCUEIL, CHEMIN_PAGE_TABLEAU_DE_BORD, CHEMIN_REGISTRE, COLONNES_VOLET1,
+    COLONNES_VOLET2, GROUPES_FORMULAIRE, LIBELLES_FRANCAIS, NOMS_NIVEAUX_RISQUE, SEUIL_DECISION_SOUTIEN,
+    VALEURS_NOMINALES,
 )
+from exemples_demo import EXEMPLES_ETUDIANTS
+from explication import calculer_contributions, lister_facteurs_principaux, suggerer_type_de_soutien
 
 AVERTISSEMENT = "Estimation statistique pour orienter le soutien. Ce n'est pas un diagnostic."
 
@@ -37,6 +40,44 @@ modele_risque = mlflow.sklearn.load_model(str(CHEMIN_MODELE_VOLET1))
 modele_soutien = mlflow.sklearn.load_model(str(CHEMIN_MODELE_VOLET2))
 
 app = Flask(__name__)
+app.json.ensure_ascii = False   # accents lisibles (é au lieu de \u00e9) dans les réponses JSON
+
+
+# ------------------------------------------------------------------
+# Registre des étudiants (tableau de bord du personnel)
+# Le risque est calculé par le modèle au démarrage, pour tout le registre d'un coup.
+# ------------------------------------------------------------------
+def libeller_programme(etudiant: dict) -> str:
+    return f"{etudiant['degree_type']} – {etudiant['stream']}"
+
+
+def charger_registre() -> tuple:
+    if not CHEMIN_REGISTRE.exists():
+        return [], pd.DataFrame()
+    etudiants = json.loads(CHEMIN_REGISTRE.read_text(encoding="utf-8"))
+    tableau = pd.DataFrame(etudiants).astype({"primary_ai_tools_used": object})
+    tableau = tableau.reindex(columns=["numero_etudiant", "nom"] + COLONNES_VOLET1)
+    tableau[COLONNES_VOLET1] = tableau[COLONNES_VOLET1].astype(object).where(tableau[COLONNES_VOLET1].notna(), math.nan)
+    for colonne in COLONNES_VOLET1:
+        if colonne in tableau and tableau[colonne].map(lambda v: isinstance(v, (int, float))).all():
+            tableau[colonne] = pd.to_numeric(tableau[colonne])
+    probabilites = modele_risque.predict_proba(tableau[COLONNES_VOLET1])
+    resume = []
+    for position, etudiant in enumerate(etudiants):
+        probabilites_etudiant = probabilites[position]
+        code_niveau = int(modele_risque.classes_[probabilites_etudiant.argmax()])
+        resume.append({
+            "numero_etudiant": etudiant["numero_etudiant"], "nom": etudiant["nom"],
+            "programme": libeller_programme(etudiant), "filiere": etudiant["stream"],
+            "annee": etudiant["year_of_study"], "age": etudiant["age"],
+            "niveau_risque": NOMS_NIVEAUX_RISQUE[code_niveau],
+            "probabilites": {NOMS_NIVEAUX_RISQUE[int(classe)]: round(float(probabilite), 4)
+                             for classe, probabilite in zip(modele_risque.classes_, probabilites_etudiant)},
+        })
+    return resume, tableau
+
+
+resume_registre, tableau_registre = charger_registre()
 
 
 # ------------------------------------------------------------------
@@ -100,9 +141,73 @@ def enregistrer_requete(endpoint: str, donnees: dict, resultat: dict) -> None:
 # Endpoints
 # ------------------------------------------------------------------
 @app.route("/", methods=["GET"])
+def page_accueil():
+    """Page de démonstration : formulaire, résultat expliqué, objectifs des Jalons 1 et 2."""
+    return send_file(CHEMIN_PAGE_ACCUEIL, mimetype="text/html")
+
+
+@app.route("/api", methods=["GET"])
 def accueil():
-    """Message d'accueil pour vérifier que l'API fonctionne."""
+    """Message d'accueil JSON pour vérifier que l'API fonctionne."""
     return jsonify({"message": "Bienvenue sur l'API de détection du risque d'épuisement étudiant"})
+
+
+@app.route("/formulaire", methods=["GET"])
+def decrire_formulaire():
+    """Décrit les champs (type, bornes, choix) et les exemples : la page construit son formulaire avec ça."""
+    proprietes = DonneesSoutien.model_json_schema()["properties"]
+    groupes = []
+    for titre_groupe, variables in GROUPES_FORMULAIRE:
+        champs = []
+        for variable in variables:
+            propriete = proprietes[variable]
+            if "enum" in propriete:
+                champs.append({"nom": variable, "libelle": LIBELLES_FRANCAIS[variable],
+                               "type": "choix", "choix": propriete["enum"],
+                               "defaut": propriete.get("default")})
+            else:
+                borne_min, borne_max = propriete.get("minimum"), propriete.get("maximum")
+                if borne_min is None:   # champ Optional : bornes dans anyOf
+                    for option in propriete.get("anyOf", []):
+                        borne_min, borne_max = option.get("minimum"), option.get("maximum")
+                champs.append({"nom": variable, "libelle": LIBELLES_FRANCAIS[variable], "type": "nombre",
+                               "min": borne_min, "max": borne_max,
+                               "entier": propriete.get("type") == "integer",
+                               "facultatif": variable in ("self_learning_hours_per_week",
+                                                          "social_media_hrs_per_day", "sleep_hours")})
+        groupes.append({"titre": titre_groupe, "champs": champs})
+    return jsonify({"groupes": groupes, "exemples": EXEMPLES_ETUDIANTS,
+                    "libelle_burnout_score": LIBELLES_FRANCAIS["burnout_score"]})
+
+
+@app.route("/tableau-de-bord", methods=["GET"])
+def page_tableau_de_bord():
+    """Interface du personnel : liste des étudiants avec leur niveau de risque calculé par le modèle."""
+    return send_file(CHEMIN_PAGE_TABLEAU_DE_BORD, mimetype="text/html")
+
+
+@app.route("/api/registre", methods=["GET"])
+def lister_registre():
+    """Liste des étudiants du registre (noms fictifs) avec le niveau de risque prédit."""
+    return jsonify({"etudiants": resume_registre, "nombre": len(resume_registre)})
+
+
+@app.route("/api/etudiants/<numero_etudiant>", methods=["GET"])
+def detailler_etudiant(numero_etudiant):
+    """Fiche d'un étudiant : profil, probabilités et facteurs qui expliquent son niveau de risque."""
+    positions = [i for i, e in enumerate(resume_registre) if e["numero_etudiant"] == numero_etudiant]
+    if not positions:
+        return jsonify({"erreur": "Étudiant introuvable"}), 404
+    position = positions[0]
+    tableau_etudiant = tableau_registre.iloc[[position]][COLONNES_VOLET1].reset_index(drop=True)
+    contributions = calculer_contributions(modele_risque, tableau_etudiant)
+    fiche = dict(resume_registre[position])
+    fiche["facteurs_principaux"] = lister_facteurs_principaux(contributions, tableau_etudiant)
+    fiche["type_soutien_suggere"] = suggerer_type_de_soutien(contributions) if fiche["niveau_risque"] == "Élevé" else None
+    fiche["profil"] = {LIBELLES_FRANCAIS[nom]: (None if pd.isna(valeur) else (valeur.item() if hasattr(valeur, "item") else valeur))
+                       for nom, valeur in tableau_etudiant.iloc[0].items()}
+    fiche["avertissement"] = AVERTISSEMENT
+    return jsonify(fiche)
 
 
 @app.route("/sante", methods=["GET"])
@@ -124,12 +229,16 @@ def predire():
 
         code_niveau = int(modele_risque.predict(tableau)[0])
         probabilites = modele_risque.predict_proba(tableau)[0]
+        contributions = calculer_contributions(modele_risque, tableau)
+        facteurs = lister_facteurs_principaux(contributions, tableau)
 
         resultats = {
             "burnout_level": code_niveau,
             "niveau_risque": NOMS_NIVEAUX_RISQUE[code_niveau],
             "probabilites": {NOMS_NIVEAUX_RISQUE[int(classe)]: round(float(probabilite), 4)
                              for classe, probabilite in zip(modele_risque.classes_, probabilites)},
+            "facteurs_principaux": facteurs,
+            "type_soutien_suggere": suggerer_type_de_soutien(contributions) if code_niveau == 2 else None,
             "avertissement": AVERTISSEMENT,
         }
         enregistrer_requete("/predire", donnees.model_dump(), {"niveau_risque": resultats["niveau_risque"]})

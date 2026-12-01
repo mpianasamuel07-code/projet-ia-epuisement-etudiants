@@ -15,8 +15,39 @@ client_de_test = app.test_client()
 NIVEAUX = ["Faible", "Moyen", "Élevé"]
 
 
-def test_accueil():
-    assert client_de_test.get("/").status_code == 200
+def test_page_demonstration():
+    reponse = client_de_test.get("/")
+    assert reponse.status_code == 200 and "Jalon" in reponse.get_data(as_text=True)
+
+
+def test_accueil_json():
+    assert "Bienvenue" in client_de_test.get("/api").get_json()["message"]
+
+
+def test_volet1_explique_le_resultat():
+    resultats = client_de_test.post("/predire", json=ETUDIANT_RISQUE_ELEVE).get_json()["resultats"]
+    assert 1 <= len(resultats["facteurs_principaux"]) <= 5
+    assert {"libelle", "valeur", "effet", "poids"} <= set(resultats["facteurs_principaux"][0])
+
+
+def test_formulaire_decrit_les_champs():
+    description = client_de_test.get("/formulaire").get_json()
+    assert sum(len(groupe["champs"]) for groupe in description["groupes"]) == 26 and description["exemples"]
+
+
+def test_tableau_de_bord_et_registre():
+    assert client_de_test.get("/tableau-de-bord").status_code == 200
+    registre = client_de_test.get("/api/registre").get_json()
+    assert registre["nombre"] > 0
+    premier = registre["etudiants"][0]
+    assert premier["niveau_risque"] in NIVEAUX and abs(sum(premier["probabilites"].values()) - 1) < 0.01
+
+
+def test_fiche_etudiant():
+    numero = client_de_test.get("/api/registre").get_json()["etudiants"][0]["numero_etudiant"]
+    fiche = client_de_test.get(f"/api/etudiants/{numero}").get_json()
+    assert fiche["facteurs_principaux"] and fiche["profil"]
+    assert client_de_test.get("/api/etudiants/INCONNU").status_code == 404
 
 
 def test_sante_deux_modeles_charges():

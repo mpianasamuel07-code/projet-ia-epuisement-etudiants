@@ -135,3 +135,12 @@ Il faut d'abord activer Cloud Run, Cloud Build et Artifact Registry, et créer l
 - Le CSV réel n'est pas dans le dépôt (licence à confirmer) : remplacer les modèles de démonstration par les vrais.
 - `StandardScaler` est aussi appliqué aux deux variables ordinales ; à aligner avec le notebook si ce n'est pas le cas.
 - La règle de type de soutien (psychologique, carrière, usage de l'IA) n'est pas encore définie : elle pourra devenir un endpoint ou rester dans le tableau de bord.
+
+
+## Interface web (démonstration et personnel)
+
+- `GET /` : page de démonstration (formulaire d'un étudiant, niveau Faible / Moyen / Élevé, facteurs qui expliquent le résultat, objectifs et résultats des Jalons 1 et 2, limites).
+- `GET /tableau-de-bord` : interface du personnel (liste filtrable des étudiants avec leur niveau de risque, fiche détaillée au clic).
+- `GET /api` : message JSON d'accueil ; `GET /api/registre`, `GET /api/etudiants/<numero>` : données du tableau de bord.
+- Le registre (`registre/registre_etudiants.json`) vient d'un échantillon du jeu de données ; les **noms sont fictifs** (le jeu n'en contient pas).
+  Pour le régénérer avec le vrai CSV : `python modele/generer_registre.py`, puis reconstruire l'image Docker.
