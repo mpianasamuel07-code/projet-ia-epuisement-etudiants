@@ -1,6 +1,6 @@
 # API de détection du risque d'épuisement chez les étudiants
 
-Projet IA – Équipe 6 (Olleisk Doli, Samuel-William Mpiana). Phase de déploiement (UA3).
+Projet IA – Groupe 6 (Olleisk Doli, Samuel-William Mpiana). Phase de déploiement (UA3).
 Deux modèles de régression logistique sont servis par une API Flask : le niveau de risque d'épuisement (volet 1) et la propension à consulter un conseiller (volet 2). Le résultat sert à orienter le soutien : **ce n'est pas un diagnostic**.
 
 > **Important :** les modèles qui sont dans `modeles_serialises/` ont été entraînés sur des **données de démonstration générées** (mêmes colonnes et mêmes valeurs possibles que le jeu Kaggle, valeurs inventées). Leurs métriques ne veulent rien dire. Voir l'étape 1 pour mettre les vrais modèles.
