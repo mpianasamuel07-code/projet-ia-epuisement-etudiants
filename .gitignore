@@ -3,3 +3,8 @@ mlruns/
 mlflow.db
 __pycache__/
 .pytest_cache/
+
+mlruns/
+mlflow.db
+__pycache__/
+.pytest_cache/
