@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risque d'épuisement étudiant – API et démonstration</title>
+<style>
+  :root { --encre:#1f2933; --gris:#5f6b7a; --fond:#f5f7fa; --carte:#fff; --bord:#d9e0e8; --accent:#2f5d9e;
+          --faible:#2e8b57; --moyen:#d98a00; --eleve:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--encre); background:var(--fond); line-height:1.5; }
+  header { background:var(--accent); color:#fff; padding:28px 20px; }
+  header h1 { margin:0 0 6px; font-size:1.6rem; }
+  header p { margin:0; opacity:.92; max-width:860px; }
+  main { max-width:960px; margin:0 auto; padding:20px; }
+  section { background:var(--carte); border:1px solid var(--bord); border-radius:10px; padding:20px; margin-bottom:20px; }
+  h2 { margin-top:0; font-size:1.25rem; }
+  h3 { margin:18px 0 8px; font-size:1.02rem; }
+  fieldset { border:1px solid var(--bord); border-radius:8px; margin:0 0 14px; padding:10px 14px 14px; }
+  legend { font-weight:600; padding:0 6px; color:var(--accent); }
+  .grille { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px 16px; }
+  label { display:flex; flex-direction:column; font-size:.86rem; color:var(--gris); gap:3px; }
+  input, select { font:inherit; padding:6px 8px; border:1px solid var(--bord); border-radius:6px; color:var(--encre); background:#fff; }
+  button { font:inherit; cursor:pointer; border-radius:6px; border:1px solid var(--accent); padding:8px 14px; background:#fff; color:var(--accent); }
+  button.principal { background:var(--accent); color:#fff; font-weight:600; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .exemples { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; align-items:center; }
+  .note { font-size:.85rem; color:var(--gris); }
+  .deux-colonnes { display:grid; grid-template-columns:1fr 380px; gap:20px; align-items:start; }
+  .colonne-resultat { position:sticky; top:10px; display:grid; gap:12px; }
+  @media (max-width:980px) { .deux-colonnes { grid-template-columns:1fr; } .colonne-resultat { position:static; } }
+  .delta { font-size:.8rem; font-weight:600; margin-left:6px; } .delta.plus { color:var(--eleve); } .delta.moins { color:var(--faible); } .delta.nul { color:var(--gris); }
+  .jauge { position:relative; height:16px; border-radius:8px; background:linear-gradient(90deg,#2e8b57,#d98a00,#c0392b); margin:8px 0 4px; }
+  .jauge .curseur { position:absolute; top:-4px; width:6px; height:24px; background:#1f2933; border-radius:3px; border:1px solid #fff; transition:left .35s ease; }
+  .grand { font-size:1.8rem; font-weight:700; }
+  .champ-change input, .champ-change select { border-color:var(--accent); box-shadow:0 0 0 2px rgba(47,93,158,.18); }
+  .resultat { padding:16px; border:1px solid var(--bord); border-radius:8px; background:#fbfcfe; display:none; }
+  .badge { display:inline-block; padding:6px 16px; border-radius:20px; color:#fff; font-weight:700; font-size:1.15rem; }
+  .Faible { background:var(--faible); } .Moyen { background:var(--moyen); } .Élevé { background:var(--eleve); }
+  .barre { display:flex; align-items:center; gap:10px; margin:5px 0; font-size:.9rem; }
+  .barre .nom { width:60px; } .barre .piste { flex:1; background:#e8edf2; border-radius:5px; height:16px; overflow:hidden; }
+  .barre .remplissage { height:100%; } .barre .pct { width:52px; text-align:right; }
+  table { border-collapse:collapse; width:100%; font-size:.9rem; margin:8px 0; }
+  th, td { border:1px solid var(--bord); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:#eef2f7; }
+  .oui { color:var(--faible); font-weight:600; } .non { color:var(--eleve); font-weight:600; }
+  .hausse { color:var(--eleve); } .baisse { color:var(--faible); }
+  .erreur { color:var(--eleve); font-weight:600; }
+  code { background:#eef2f7; padding:1px 5px; border-radius:4px; font-size:.88em; }
+  .avertissement { margin-top:12px; font-size:.85rem; color:var(--gris); font-style:italic; }
+  ul { padding-left:20px; margin:6px 0; }
+  footer { text-align:center; color:var(--gris); font-size:.8rem; padding:10px 0 30px; }
+</style>
+</head>
+<body>
+<div style="background:#1d3f73;padding:10px 20px;display:flex;gap:18px;font-size:.92rem">
+  <strong style="color:#fff;margin-right:auto">Équipe 6 · Risque d'épuisement</strong>
+  <a href="/tableau-de-bord" style="color:#cfe0ff">Tableau de bord du personnel</a>
+  <a href="/" style="color:#fff;font-weight:600">Démonstration du modèle</a>
+</div>
+<header>
+  <h1>Détection du risque d'épuisement chez les étudiants</h1>
+  <p>Équipe 6 – Collège La Cité – Déploiement (UA3). Cette API estime, à partir du profil d'un étudiant, son niveau de risque d'épuisement
+     (<strong>Faible, Moyen ou Élevé</strong>) et la probabilité qu'il consulte un conseiller. Les jeux de données sont synthétiques :
+     c'est une démonstration de méthode, pas un outil de diagnostic.</p>
+</header>
+<main>
+
+<section id="demo">
+  <h2>1. Essayer l'API : estimer le niveau de risque d'un étudiant</h2>
+  <p class="note">Choisissez un exemple, puis modifiez n'importe quelle variable : le résultat se recalcule tout de suite et montre
+     <strong>de combien</strong> il change (flèches ▲ ▼). La page appelle les mêmes endpoints que n'importe quel client
+     (<code>POST /predire</code> et <code>POST /predire-soutien</code>).</p>
+  <div class="exemples" id="boutonsExemples"><strong>Exemples :</strong></div>
+  <div class="deux-colonnes">
+    <form id="formulaire"></form>
+    <div class="colonne-resultat">
+      <div class="resultat" id="resultatVolet1" aria-live="polite"></div>
+      <div class="resultat" id="resultatVolet2" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="jalons">
+  <h2>2. Comment le projet répond aux Jalons 1 et 2</h2>
+  <h3>Jalon 1 – Définir le problème et les objectifs</h3>
+  <ul>
+    <li><strong>Problème :</strong> repérer tôt les étudiants à risque d'épuisement afin d'orienter le soutien, sans poser de diagnostic.</li>
+    <li><strong>Volet 1 :</strong> classer le niveau d'épuisement en trois classes (score 1–4 = Faible, 5–6 = Moyen, 7–10 = Élevé). Démonstration ci-dessus.</li>
+    <li><strong>Volet 2 :</strong> estimer si l'étudiant est susceptible de consulter un conseiller (classe « oui » : 29 % des étudiants).</li>
+    <li><strong>Objectif qualitatif :</strong> un résultat compréhensible par des non-spécialistes : niveau, probabilités et facteurs qui expliquent le résultat (affichés dans la démonstration).</li>
+    <li><strong>Données :</strong> jeu public synthétique de 15 000 étudiants (Kaggle), 26 variables explicatives au volet 1, 27 au volet 2.</li>
+  </ul>
+  <h3>Jalon 2 – Optimisation : objectifs et résultats (test, ouvert une seule fois)</h3>
+  <table>
+    <tr><th>Mesure</th><th>Cible (Jalon 1)</th><th>Résultat au test</th><th>Verdict</th></tr>
+    <tr><td>Volet 1 – F1 macro</td><td>≥ 0,65</td><td>0,641</td><td class="non">Non atteinte</td></tr>
+    <tr><td>Volet 1 – Rappel de la classe « Élevé »</td><td>≥ 0,70</td><td>0,667</td><td class="non">Non atteinte</td></tr>
+    <tr><td>Volet 1 – Fausses alertes « Élevé »</td><td>≤ 35 %</td><td>30,1 %</td><td class="oui">Respecté</td></tr>
+    <tr><td>Volet 1 – Accuracy (contexte)</td><td>référence 36 %</td><td>63,5 %</td><td class="oui">Dépasse nettement la référence</td></tr>
+    <tr><td>Volet 2 – F1 de la classe « oui »</td><td>≥ 0,62</td><td>0,599</td><td class="non">Non atteinte</td></tr>
+    <tr><td>Volet 2 – Rappel / précision « oui »</td><td>–</td><td>0,731 / 0,508</td><td>Beaucoup de fausses alertes</td></tr>
+    <tr><td>Volet 2 – Accuracy (contexte)</td><td>référence 71 %</td><td>72,1 %</td><td>Peu au-dessus de la référence</td></tr>
+  </table>
+  <p class="note">Source : cahier de charges, Jalon 2, section 13.2. Les cibles ne sont pas toutes atteintes : l'équipe l'indique et l'explique dans le cahier.</p>
+  <h3>Décisions d'optimisation retenues</h3>
+  <ul>
+    <li>Découpage de la cible 1–4 / 5–6 / 7–10 (comparé à trois autres découpages : meilleur rappel « Élevé »).</li>
+    <li><code>class_weight="balanced"</code> au volet 2 : le rappel « oui » passe d'environ 0,40 à 0,76. Seuil de décision revérifié à 0,50.</li>
+    <li><code>stress_level</code> conservée : la retirer fait perdre 4 à 5 points d'accuracy.</li>
+    <li>Validation croisée à 5 plis et trois méthodes de réglage (GridSearchCV, RandomizedSearchCV, Optuna) : gains inférieurs à l'écart-type entre plis.</li>
+  </ul>
+</section>
+
+<section id="modele">
+  <h2>3. Modèle choisi : régression logistique</h2>
+  <ul>
+    <li><strong>Pourquoi :</strong> elle égale ou dépasse Random Forest et le gradient boosting (relations surtout linéaires), et surtout elle est <strong>explicable</strong> : chaque variable a un coefficient. C'est ce qui permet d'afficher les « facteurs principaux » ci-dessus.</li>
+    <li><strong>Prétraitement :</strong> imputation (médiane / valeur la plus fréquente), mise à l'échelle des numériques, encodage ordinal et one-hot, dans un <code>Pipeline</code> sérialisé avec MLflow (deux modèles : volet 1 et volet 2).</li>
+    <li><strong>Lecture des facteurs :</strong> pour chaque variable, poids = coefficient × valeur standardisée de l'étudiant, pour la classe « Élevé ». Un poids positif pousse vers « Élevé », un poids négatif pousse vers « Faible ».</li>
+    <li><strong>Type de soutien :</strong> pour un résultat « Élevé », la page propose provisoirement le groupe de facteurs qui pèse le plus (psychologique, carrière ou usage de l'IA). Règle simple du cahier de charges, à valider au Jalon 3.</li>
+  </ul>
+</section>
+
+<section id="limites">
+  <h2>4. Limites à connaître</h2>
+  <ul>
+    <li>Données <strong>synthétiques</strong> : les résultats ne se généralisent pas automatiquement à de vrais étudiants.</li>
+    <li>Le volet 2 utilise <code>burnout_score</code> comme variable explicative. Pour un nouvel étudiant, ce score n'est pas connu : la démonstration le remplace par une valeur typique du niveau prédit (modifiable). Les résultats du volet 2 sont donc plus optimistes qu'en situation réelle.</li>
+    <li>Le résultat est une estimation statistique pour orienter le soutien, <strong>pas un diagnostic</strong>.</li>
+    <li>Aucun identifiant d'étudiant n'est demandé ni conservé ; seules les réponses de la requête sont journalisées pour la surveillance.</li>
+  </ul>
+</section>
+
+<section id="endpoints">
+  <h2>5. Endpoints</h2>
+  <table>
+    <tr><th>Méthode</th><th>Route</th><th>Rôle</th></tr>
+    <tr><td>GET</td><td><a href="/api"><code>/api</code></a></td><td>Message d'accueil JSON</td></tr>
+    <tr><td>GET</td><td><a href="/tableau-de-bord"><code>/tableau-de-bord</code></a></td><td>Interface du personnel : étudiants du registre avec leur niveau de risque</td></tr>
+    <tr><td>GET</td><td><a href="/api/registre"><code>/api/registre</code></a></td><td>Données du tableau de bord (JSON)</td></tr>
+    <tr><td>GET</td><td><code>/api/etudiants/&lt;numéro&gt;</code></td><td>Fiche d'un étudiant : probabilités et facteurs</td></tr>
+    <tr><td>GET</td><td><a href="/sante"><code>/sante</code></a></td><td>Vérifie que l'API tourne et que les deux modèles sont chargés</td></tr>
+    <tr><td>GET</td><td><a href="/formulaire"><code>/formulaire</code></a></td><td>Champs, bornes et exemples utilisés par cette page</td></tr>
+    <tr><td>POST</td><td><code>/predire</code></td><td>Volet 1 : niveau de risque, probabilités, facteurs principaux</td></tr>
+    <tr><td>POST</td><td><code>/predire-soutien</code></td><td>Volet 2 : probabilité de consulter un conseiller</td></tr>
+  </table>
+  <p class="note">Les entrées invalides (valeur hors bornes, catégorie inconnue) renvoient une erreur 400 avec le détail.</p>
+</section>
+<footer>API Flask dans Docker – modèles sérialisés avec MLflow – Équipe 6</footer>
+</main>
+
+<script>
+const NIVEAUX = ["Faible", "Moyen", "Élevé"];
+const COULEURS = { "Faible": "#2e8b57", "Moyen": "#d98a00", "Élevé": "#c0392b" };
+let description = null;
+let precedent = null;          // dernier résultat affiché, pour calculer les variations
+let minuterie = null;
+let numeroRequete = 0;
+
+function creerElement(balise, texte, classe) {
+  const element = document.createElement(balise);
+  if (texte !== undefined) element.textContent = texte;
+  if (classe) element.className = classe;
+  return element;
+}
+
+function creerVariation(difference, unite, inverse) {
+  // difference > 0 : le risque (ou la probabilité) monte
+  const arrondie = Math.round(difference * 10) / 10;
+  if (arrondie === 0 || precedent === null) return creerElement("span", "", "delta nul");
+  const monte = arrondie > 0;
+  return creerElement("span", (monte ? "▲ +" : "▼ ") + arrondie.toFixed(1).replace("-", "−") + " " + unite, "delta " + ((monte !== !!inverse) ? "plus" : "moins"));
+}
+
+function construireFormulaire() {
+  const formulaire = document.getElementById("formulaire");
+  description.groupes.forEach(groupe => {
+    const cadre = creerElement("fieldset");
+    cadre.appendChild(creerElement("legend", groupe.titre));
+    const grille = creerElement("div", undefined, "grille");
+    groupe.champs.forEach(champ => {
+      const etiquette = creerElement("label", champ.libelle + (champ.facultatif ? " (facultatif)" : ""));
+      let controle;
+      if (champ.type === "choix") {
+        controle = document.createElement("select");
+        champ.choix.forEach(choix => controle.appendChild(new Option(choix, choix)));
+      } else {
+        controle = document.createElement("input");
+        controle.type = "number";
+        controle.min = champ.min; controle.max = champ.max;
+        controle.step = champ.entier ? 1 : 0.5;
+        if (champ.facultatif) controle.placeholder = "laisser vide si inconnu";
+      }
+      controle.name = champ.nom;
+      controle.addEventListener("input", () => { etiquette.classList.add("champ-change"); planifierCalcul(); });
+      etiquette.appendChild(controle);
+      grille.appendChild(etiquette);
+    });
+    cadre.appendChild(grille);
+    formulaire.appendChild(cadre);
+  });
+}
+
+function chargerExemple(nomExemple) {
+  const exemple = description.exemples[nomExemple];
+  Object.keys(exemple).forEach(nom => {
+    const controle = document.querySelector('[name="' + nom + '"]');
+    if (controle) controle.value = exemple[nom];
+  });
+  document.querySelectorAll(".champ-change").forEach(e => e.classList.remove("champ-change"));
+  precedent = null;              // nouvel étudiant : pas de variation à afficher
+  calculer();
+}
+
+function lireFormulaire() {
+  const donnees = {};
+  document.querySelectorAll("#formulaire [name]").forEach(controle => {
+    if (controle.value === "") return;                       // champ facultatif vide : omis, le modèle impute
+    donnees[controle.name] = controle.type === "number" ? Number(controle.value) : controle.value;
+  });
+  return donnees;
+}
+
+async function appeler(route, donnees) {
+  const reponse = await fetch(route, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(donnees) });
+  const corps = await reponse.json();
+  if (!reponse.ok) throw new Error(Array.isArray(corps.erreur)
+    ? corps.erreur.map(e => (e.loc || []).join(".") + " : " + e.msg).join(" ; ") : (corps.erreur || "Erreur"));
+  return corps.resultats;
+}
+
+function afficherErreur(erreur) {
+  const zone = document.getElementById("resultatVolet1");
+  zone.replaceChildren(creerElement("p", "Entrée refusée ou incomplète : " + erreur.message, "erreur"));
+  zone.style.display = "block";
+  document.getElementById("resultatVolet2").style.display = "none";
+}
+
+function planifierCalcul() { clearTimeout(minuterie); minuterie = setTimeout(calculer, 250); }
+
+async function calculer() {
+  const numero = ++numeroRequete;
+  const donnees = lireFormulaire();
+  try {
+    const [volet1, volet2] = await Promise.all([appeler("/predire", donnees), appeler("/predire-soutien", donnees)]);
+    if (numero !== numeroRequete) return;                    // une réponse plus récente existe déjà
+    afficherVolet1(volet1);
+    afficherVolet2(volet2);
+    precedent = { indice: volet1.indice_risque, probabilites: volet1.probabilites, oui: volet2.probabilite_oui };
+  } catch (erreur) { if (numero === numeroRequete) afficherErreur(erreur); }
+}
+
+function afficherVolet1(resultats) {
+  const zone = document.getElementById("resultatVolet1");
+  zone.replaceChildren();
+  zone.appendChild(creerElement("p", "Niveau de risque d'épuisement estimé :"));
+  zone.appendChild(creerElement("span", resultats.niveau_risque, "badge " + resultats.niveau_risque));
+
+  const ligneIndice = creerElement("p");
+  ligneIndice.append("Indice de risque : ", creerElement("span", resultats.indice_risque.toFixed(1) + " / 100", "grand"),
+    creerVariation(precedent ? resultats.indice_risque - precedent.indice : 0, "pts"));
+  zone.appendChild(ligneIndice);
+  const jauge = creerElement("div", undefined, "jauge"), curseur = creerElement("div", undefined, "curseur");
+  curseur.style.left = "calc(" + resultats.indice_risque + "% - 3px)"; jauge.appendChild(curseur); zone.appendChild(jauge);
+  zone.appendChild(creerElement("p", "0 = Faible sûr · 100 = Élevé sûr. L'indice bouge à chaque variable, même quand le niveau reste le même.", "note"));
+
+  zone.appendChild(creerElement("h3", "Probabilité par niveau"));
+  NIVEAUX.forEach(niveau => {
+    const pourcentage = Math.round(resultats.probabilites[niveau] * 1000) / 10;
+    const ligne = creerElement("div", undefined, "barre");
+    ligne.appendChild(creerElement("span", niveau, "nom"));
+    const piste = creerElement("div", undefined, "piste");
+    const remplissage = creerElement("div", undefined, "remplissage");
+    remplissage.style.width = pourcentage + "%"; remplissage.style.background = COULEURS[niveau];
+    piste.appendChild(remplissage); ligne.appendChild(piste);
+    const valeur = creerElement("span", pourcentage.toFixed(1) + " %", "pct"); valeur.style.width = "150px"; valeur.style.textAlign = "left";
+    valeur.appendChild(creerVariation(precedent ? pourcentage - precedent.probabilites[niveau] * 100 : 0, "pts", niveau === "Faible"));
+    ligne.appendChild(valeur);
+    zone.appendChild(ligne);
+  });
+  zone.appendChild(creerElement("h3", "Facteurs qui expliquent ce résultat"));
+  const liste = creerElement("ul");
+  resultats.facteurs_principaux.forEach(facteur => {
+    const hausse = facteur.effet === "augmente le risque";
+    const element = creerElement("li");
+    element.appendChild(creerElement("strong", facteur.libelle));
+    element.appendChild(document.createTextNode(" (valeur : " + facteur.valeur + ") : "));
+    element.appendChild(creerElement("span", facteur.effet + " (" + (facteur.poids > 0 ? "+" : "") + facteur.poids + ")", hausse ? "hausse" : "baisse"));
+    liste.appendChild(element);
+  });
+  zone.appendChild(liste);
+  if (resultats.type_soutien_suggere) {
+    const soutien = resultats.type_soutien_suggere;
+    const paragraphe = creerElement("p");
+    paragraphe.appendChild(creerElement("strong", "Type de soutien suggéré (provisoire) : "));
+    paragraphe.appendChild(document.createTextNode(soutien.type + ". " + soutien.note));
+    zone.appendChild(paragraphe);
+  }
+  zone.appendChild(creerElement("p", resultats.avertissement, "avertissement"));
+  zone.style.display = "block";
+}
+
+function afficherVolet2(resultats) {
+  const zone = document.getElementById("resultatVolet2");
+  zone.replaceChildren(creerElement("h3", "Volet 2 – Propension à consulter un conseiller"));
+  const consultera = resultats.consultera_un_conseiller;
+  zone.appendChild(creerElement("p", "Consultera probablement un conseiller : " + (consultera ? "OUI" : "NON"), consultera ? "oui" : "non"));
+  const ligne = creerElement("p");
+  ligne.append("Probabilité de « oui » : " + (resultats.probabilite_oui * 100).toFixed(1) + " % (seuil : " + (resultats.seuil_decision * 100).toFixed(0) + " %)",
+    creerVariation(precedent ? (resultats.probabilite_oui - precedent.oui) * 100 : 0, "pts", true));
+  zone.appendChild(ligne);
+  zone.appendChild(creerElement("p", "Score d'épuisement utilisé : " + resultats.score_epuisement_utilise.toFixed(1)
+    + " / 10, calculé automatiquement à partir du Volet 1 (non modifiable à la main).", "note"));
+  zone.style.display = "block";
+}
+
+async function demarrer() {
+  const reponse = await fetch("/formulaire");
+  description = await reponse.json();
+  construireFormulaire();
+  const conteneur = document.getElementById("boutonsExemples");
+  Object.keys(description.exemples).forEach(nom => {
+    const bouton = creerElement("button", nom); bouton.type = "button";
+    bouton.addEventListener("click", () => chargerExemple(nom));
+    conteneur.appendChild(bouton);
+  });
+  chargerExemple(Object.keys(description.exemples)[1]);
+}
+demarrer();
+</script>
+</body>
+</html>
