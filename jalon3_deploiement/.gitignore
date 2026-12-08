@@ -7,5 +7,5 @@ venv/
 mlflow.db
 mlartifacts/
 mlruns/
-# Données : ne pas publier le CSV (licence à confirmer). Le modèle sérialisé, lui, est versionné.
+# Données : le CSV du jeu synthétique est à la racine du dépôt ; on évite d'en ajouter une copie ici. Le modèle sérialisé, lui, est versionné.
 modele/data/*.csv

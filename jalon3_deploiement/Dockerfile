@@ -1,5 +1,5 @@
-# Image Python officielle légère (même version que celle qui a entraîné les modèles).
-# Pour changer : docker build --build-arg VERSION_PYTHON=3.11 -t api-risque-epuisement .
+# Image Python officielle légère (API testée avec Python 3.13 ; modèles créés avec Python 3.15.0).
+# Pour changer de version : docker build --build-arg VERSION_PYTHON=<version> -t api-risque-epuisement . (seule la 3.13 a été testée)
 ARG VERSION_PYTHON=3.13
 FROM python:${VERSION_PYTHON}-slim
 
