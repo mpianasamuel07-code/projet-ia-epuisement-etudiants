@@ -18,20 +18,20 @@ from configuration import CHEMIN_DONNEES_PAR_DEFAUT, CHEMIN_REGISTRE, COLONNES_V
 
 NOMBRE_ETUDIANTS = 150
 PRENOMS_PAR_GENRE = {   # le prénom suit la colonne « gender » du jeu de données
-    "Male": ["Alexandre", "Ibrahim", "Kevin", "Nicolas", "Samuel", "Yanis", "Olivier", "Gabriel", "Daniel", "Arjun",
-             "Thomas", "Raphaël", "Jonathan", "Maxime", "Karim", "Jérémie", "Étienne", "David", "Cédric", "Mohamed"],
-    "Female": ["Aïcha", "Amélie", "Camille", "Sarah", "Fatou", "Léa", "Chloé", "Inès", "Mariam", "Julie",
-               "Priya", "Emma", "Nadia", "Sophie", "Aminata", "Laurence", "Anaïs", "Rania", "Mélissa", "Zoé"],
-    "Non-binary": ["Alex", "Dominique", "Camille", "Charlie", "Sasha", "Morgan", "Jules", "Robin", "Andréa", "Noa"],
+    "Male": ["Amine", "Wei", "Yacine", "James", "Mateo", "Santiago", "Tariq", "Antoine", "Mason", "Kofi",
+             "Rohan", "Vikram", "Hiroshi", "Michael", "Hugo", "Luca", "Kwame", "Emeka", "Mathis", "Ousmane"],
+    "Female": ["Ngozi", "Aïssatou", "Quinn", "Yuki", "Ingrid", "Valentina", "Ananya", "Jade", "Mei", "Emily",
+               "Lina", "Manon", "Amara", "Yasmine", "Giulia", "Sofía", "Sophia", "Fatima", "Hana", "Olivia"],
+    "Non-binary": ["Dany", "Avery", "Quinn", "Rowan", "Noël", "Kai", "Riley", "Eden", "Jordan", "Skyler"],
 }
-NOMS = ["Aïcha", "Alexandre", "Amélie", "Ibrahim", "Camille", "Mohamed", "Sarah", "Kevin", "Fatou", "Nicolas",
-           "Léa", "Samuel", "Chloé", "Yanis", "Inès", "Olivier", "Mariam", "Gabriel", "Julie", "Daniel",
-           "Priya", "Arjun", "Emma", "Thomas", "Nadia", "Raphaël", "Sophie", "Jonathan", "Aminata", "Maxime",
-           "Laurence", "Karim", "Anaïs", "Jérémie", "Rania", "Étienne", "Mélissa", "David", "Zoé", "Cédric"]
-NOMS = ["Tremblay", "Gagnon", "Roy", "Côté", "Bouchard", "Diallo", "Nguyen", "Patel", "Lavoie", "Mpiana",
-        "Ouellet", "Fortin", "Traoré", "Gauthier", "Morin", "Singh", "Bélanger", "Kouassi", "Pelletier", "Lefebvre",
-        "Haddad", "Cloutier", "Ndiaye", "Simard", "Bergeron", "Doli", "Poirier", "Sharma", "Leclerc", "Moreau",
-        "Beaulieu", "Cissé", "Fournier", "Lapointe", "Benali", "Girard", "Mukendi", "Paquette", "Rousseau", "Camara"]
+NOMS = ["Ngozi", "Amine", "Aïssatou", "Wei", "Quinn", "Ousmane", "Yuki", "Yacine", "Ingrid", "James",
+           "Valentina", "Mateo", "Ananya", "Santiago", "Jade", "Tariq", "Mei", "Antoine", "Emily", "Mason",
+           "Lina", "Kofi", "Manon", "Rohan", "Amara", "Vikram", "Yasmine", "Hiroshi", "Giulia", "Michael",
+           "Sofía", "Hugo", "Sophia", "Luca", "Fatima", "Kwame", "Hana", "Emeka", "Olivia", "Mathis"]
+NOMS = ["Mansouri", "Wilson", "Ndoye", "Balogun", "Belkacem", "Martin", "Okonkwo", "Nkosi", "Novak", "Petit",
+        "Garnier", "Mehta", "Hall", "Larsen", "Lambert", "Ramírez", "Konaté", "Williams", "Roux", "Vargas",
+        "Davis", "Adeyemi", "Nakamura", "Rossi", "Chevalier", "Reddy", "Saidi", "Clark", "Hernández", "Leroy",
+        "Chen", "Owusu", "Liu", "Johnson", "Brown", "Nair", "Mensah", "Lemaire", "Morales", "Diop"]
 
 
 def attribuer_identites(tableau: pd.DataFrame, generateur) -> pd.DataFrame:
