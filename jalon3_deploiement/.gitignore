@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+venv/
+.DS_Store
+.env
+.pytest_cache/
+mlflow.db
+mlartifacts/
+mlruns/
+# Données : le CSV du jeu synthétique est à la racine du dépôt ; on évite d'en ajouter une copie ici. Le modèle sérialisé, lui, est versionné.
+modele/data/*.csv
