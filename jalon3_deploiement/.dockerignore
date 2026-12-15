@@ -1,0 +1,23 @@
+# Python
+*.pyc
+*.pyo
+__pycache__
+.pytest_cache
+venv/
+.venv/
+
+# Outils et fichiers personnels
+.idea
+.vscode
+.DS_Store
+.env
+
+# Pas nécessaires pour faire tourner l'API (les modèles sont déjà dans modeles_serialises/)
+test/
+modele/
+mlflow.db
+mlartifacts/
+mlruns/
+*.csv
+*.ipynb
+*.md

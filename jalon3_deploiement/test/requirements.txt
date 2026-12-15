@@ -1,0 +1,4 @@
+# Pour les scripts de test et le client Streamlit
+requests
+streamlit
+pytest
