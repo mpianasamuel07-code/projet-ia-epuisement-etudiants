@@ -3,7 +3,25 @@
 Projet IA – Groupe 6 (Olleisk Doli, Samuel-William Mpiana). Phase de déploiement (UA3).
 Deux modèles de régression logistique sont servis par une API Flask : le niveau de risque d'épuisement (volet 1) et la propension à consulter un conseiller (volet 2). Le résultat sert à orienter le soutien : **ce n'est pas un diagnostic**.
 
-> **Important :** les modèles de `modeles_serialises/` ont été entraînés sur le **jeu Kaggle synthétique** de 15 000 étudiants (licence MIT) : ce sont des données fictives, qui ne décrivent pas de vrais étudiants. Le résultat est une **estimation, pas un diagnostic**. Modèles créés avec Python 3.15.0, scikit-learn 1.9.1 et MLflow 3.18.0 ; API testée avec Python 3.13.
+> **À savoir :** les modèles de `modeles_serialises/` ont été entraînés sur le jeu Kaggle **synthétique** de 15 000 étudiants (licence MIT), pas sur des données réelles. En relançant les modèles sauvegardés sur le jeu de validation (60 / 20 / 20, graine 42), on retrouve un F1 macro de 0,640 (volet 1) et un F1 « oui » de 0,597 (volet 2). Le résultat est une estimation, jamais un diagnostic. Modèles créés avec Python 3.15.0, scikit-learn 1.9.1 et MLflow 3.18.0 ; API testée avec Python 3.13.
+
+## Voir l'interface
+
+L'interface web est servie par l'API elle-même, dans le conteneur Docker. Pour la voir :
+
+```text
+docker build -t api-risque-epuisement .
+docker run -p 8000:8000 api-risque-epuisement
+```
+
+Puis ouvrir **http://localhost:8000/** dans le navigateur.
+
+| Adresse | Contenu |
+|---|---|
+| http://localhost:8000/ | Interface : dossier étudiant, évaluation en direct, niveau d'aide |
+| http://localhost:8000/tableau-de-bord | Tableau de bord du personnel (150 étudiants) |
+| http://localhost:8000/projet | Le projet : Jalons 1 et 2, modèle et résultats |
+| http://localhost:8000/demonstration | Ancienne page de démonstration (formulaire complet) |
 
 ## Structure du projet
 
@@ -70,7 +88,7 @@ python main.py                     # http://127.0.0.1:8000   (DEBUG_FLASK=1 pour
 | `/` | GET | Message d'accueil |
 | `/sante` | GET | Vérifie que l'API tourne et que les deux modèles sont chargés |
 | `/predire` | POST | **Volet 1** : les 26 variables de l'étudiant → `niveau_risque` (Faible, Moyen, Élevé) et probabilités |
-| `/predire-soutien` | POST | **Volet 2** : les mêmes 26 variables (+ `burnout_score`, facultatif) → `consultera_un_conseiller` et probabilité (seuil 0,50). Sans `burnout_score`, l'API l'estime avec le volet 1 |
+| `/predire-soutien` | POST | **Volet 2** : les mêmes 26 variables + `burnout_score` → `consultera_un_conseiller` et probabilité (seuil 0,50) |
 
 Exemple de réponse de `/predire` :
 
@@ -86,7 +104,7 @@ Les valeurs sont validées avec Pydantic (bornes du dictionnaire de données, ca
 
 ```bash
 pip install -r test/requirements.txt
-python -m pytest test --ignore=test/test_request.py -v   # tests automatiques (18 tests)
+python -m pytest test -v              # tests automatiques (40 tests)
 python test/test_request.py           # appelle l'API qui tourne (ou python test/test_request.py URL_DEPLOYEE)
 python test/test.py                   # modèles sans l'API
 streamlit run test/client_streamlit.py
@@ -97,6 +115,8 @@ streamlit run test/client_streamlit.py
 ```bash
 docker build -t api-risque-epuisement .
 docker run -p 8000:8000 api-risque-epuisement      # http://127.0.0.1:8000
+# si le modèle a été entraîné avec une autre version de Python :
+docker build --build-arg VERSION_PYTHON=3.11 -t api-risque-epuisement .
 ```
 
 L'image contient seulement `main.py`, `configuration.py` et `modeles_serialises/` (voir `.dockerignore`). Les journaux des requêtes sortent dans la console du conteneur (`docker logs`).
@@ -127,18 +147,19 @@ Il faut d'abord activer Cloud Run, Cloud Build et Artifact Registry, et créer l
 | Mauvaise interprétation (« diagnostic ») | Avertissement dans chaque réponse |
 | Dérive du modèle dans le temps | Surveillance des requêtes journalisées, réentraînement à planifier |
 
-## Limites connues
+## Points à régler avant le Jalon 3
 
-- **Volet 2 et `burnout_score`** : le modèle a été entraîné avec le score observé (27 variables). Pour un nouvel étudiant, ce score n'existe pas : si l'appel ne le fournit pas, l'API l'estime avec le volet 1 (champ `score_epuisement_estime_par_le_modele`). Les métriques annoncées valent pour le score observé, pas pour ce mode : les résultats sont plus optimistes qu'en situation réelle. Le volet 2 n'a pas été réentraîné pour ce mode.
-- Le jeu Kaggle synthétique (`ai_dependency_career_anxiety_students.csv`) est publié à la racine du dépôt, sous licence MIT.
-- Un `StandardScaler` est aussi appliqué aux deux variables ordinales (`college_tier`, `uses_ai_for_assignments`) après l'encodage ordinal ; le notebook de référence du Jalon 2 ne le fait pas. Écart connu, non corrigé (le modèle déployé n'a pas été modifié).
-- La règle du type de soutien (psychologique, carrière, usage de l'IA) est **provisoire** : elle retient le groupe de facteurs qui pèse le plus vers « Élevé » (`explication.py`). Hypothèse du cahier de charges, non validée.
+- **Le volet 2 demande `burnout_score`**, comme dans le modèle de l'équipe. Pour un nouvel étudiant, ce score n'existe pas : en production, il faudrait le remplacer par le niveau prédit au volet 1 (test déjà prévu dans le journal, Jalon 2) et réentraîner le volet 2 en conséquence.
+- Le CSV du jeu Kaggle synthétique (licence MIT) n'est pas publié dans le dépôt (voir `.gitignore`) : il faut le copier dans `modele/data/` pour réentraîner ou pour lancer `python modele/mesurer_interface.py`.
+- `StandardScaler` est aussi appliqué aux deux variables ordinales ; à aligner avec le notebook si ce n'est pas le cas.
+- La règle de type de soutien (psychologique, carrière, usage de l'IA) n'est pas encore définie : elle pourra devenir un endpoint ou rester dans le tableau de bord.
 
 
 ## Interface web (démonstration et personnel)
 
+- `GET /interface` : **interface simplifiée** (recherche d'un étudiant par nom ou numéro, 9 questions en mots, niveau d'aide en direct). `GET /api/interface` décrit les questions et les niveaux d'aide.
 - `GET /` : page de démonstration (formulaire d'un étudiant, niveau Faible / Moyen / Élevé, facteurs qui expliquent le résultat, objectifs et résultats des Jalons 1 et 2, limites).
 - `GET /tableau-de-bord` : interface du personnel (liste filtrable des étudiants avec leur niveau de risque, fiche détaillée au clic).
 - `GET /api` : message JSON d'accueil ; `GET /api/registre`, `GET /api/etudiants/<numero>` : données du tableau de bord.
 - Le registre (`registre/registre_etudiants.json`) vient d'un échantillon du jeu de données ; les **noms sont fictifs** (le jeu n'en contient pas).
-  Pour le régénérer avec le CSV du jeu synthétique : `python modele/generer_registre.py`, puis reconstruire l'image Docker.
+  Pour le régénérer avec le vrai CSV : `python modele/generer_registre.py`, puis reconstruire l'image Docker.
