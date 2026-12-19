@@ -9,6 +9,7 @@ import json
 import logging
 import math
 import os
+from pathlib import Path
 import sys
 from datetime import datetime, timezone
 from typing import Literal, Optional
@@ -19,10 +20,10 @@ from flask import Flask, jsonify, request, send_file   # Flask : micro-framework
 from pydantic import BaseModel, Field, ValidationError   # Pydantic : validation des données reçues
 
 from configuration import (
-    CATEGORIES_ORDINALES, CHEMIN_MODELE_VOLET1, CHEMIN_MODELE_VOLET2, CHEMIN_PAGE_ACCUEIL, CHEMIN_PAGE_TABLEAU_DE_BORD, CHEMIN_REGISTRE, COLONNES_VOLET1,
-    COLONNES_VOLET2, GROUPES_FORMULAIRE, LIBELLES_FRANCAIS, NOMS_NIVEAUX_RISQUE, POIDS_INDICE_RISQUE,
-    SCORE_EPUISEMENT_TYPIQUE, SEUIL_DECISION_SOUTIEN,
-    VALEURS_NOMINALES,
+    CATEGORIES_ORDINALES, CHEMIN_MODELE_VOLET1, CHEMIN_MODELE_VOLET2, CHEMIN_PAGE_ACCUEIL, CHEMIN_PAGE_INTERFACE, CHEMIN_PAGE_PROJET, CHEMIN_PAGE_TABLEAU_DE_BORD, CHEMIN_REGISTRE, COLONNES_VOLET1,
+    COLONNES_VOLET2, ETAPES_INTERFACE, GROUPES_FORMULAIRE, LIBELLES_FRANCAIS, MOTS_PAR_VARIABLE, NIVEAUX_AIDE,
+    NOMS_NIVEAUX_RISQUE, POIDS_INDICE_RISQUE, SCORE_EPUISEMENT_TYPIQUE, SEUIL_DECISION_SOUTIEN,
+    VALEURS_NOMINALES, VALEURS_PAR_DEFAUT, VARIABLES_INTERFACE, calculer_niveau_aide, mot_le_plus_proche,
 )
 from exemples_demo import EXEMPLES_ETUDIANTS
 from explication import calculer_contributions, lister_facteurs_principaux, suggerer_type_de_soutien
@@ -67,8 +68,10 @@ def charger_registre() -> tuple:
     for position, etudiant in enumerate(etudiants):
         probabilites_etudiant = probabilites[position]
         code_niveau = int(modele_risque.classes_[probabilites_etudiant.argmax()])
+        probabilite_eleve = float(dict(zip(modele_risque.classes_, probabilites_etudiant))[2])
         resume.append({
             "numero_etudiant": etudiant["numero_etudiant"], "nom": etudiant["nom"],
+            "niveau_aide": calculer_niveau_aide(probabilite_eleve),
             "programme": libeller_programme(etudiant), "filiere": etudiant["stream"],
             "annee": etudiant["year_of_study"], "age": etudiant["age"],
             "niveau_risque": NOMS_NIVEAUX_RISQUE[code_niveau],
@@ -157,8 +160,39 @@ def enregistrer_requete(endpoint: str, donnees: dict, resultat: dict) -> None:
 # ------------------------------------------------------------------
 @app.route("/", methods=["GET"])
 def page_accueil():
-    """Page de démonstration : formulaire, résultat expliqué, objectifs des Jalons 1 et 2."""
+    """Page d'accueil = l'interface simple (recherche, questions en mots, volcan, niveau d'aide)."""
     return send_file(CHEMIN_PAGE_ACCUEIL, mimetype="text/html")
+
+
+@app.route("/demonstration", methods=["GET"])
+def page_demonstration_complete():
+    """Ancienne page de démonstration (formulaire complet, volet 2 inclus)."""
+    return send_file(Path(__file__).parent / "pages" / "index.html", mimetype="text/html")
+
+
+@app.route("/projet", methods=["GET"])
+def page_projet():
+    """Page pour la correction : objectifs et résultats des Jalons 1 et 2, choix du modèle, limites, endpoints."""
+    return send_file(CHEMIN_PAGE_PROJET, mimetype="text/html")
+
+
+@app.route("/interface", methods=["GET"])
+def page_interface_simplifiee():
+    """Interface simplifiée : rechercher un étudiant, répondre en mots, voir le niveau d'aide en direct."""
+    return send_file(CHEMIN_PAGE_INTERFACE, mimetype="text/html")
+
+
+@app.route("/api/interface", methods=["GET"])
+def decrire_interface():
+    """Questions en mots de l'interface simplifiée, valeurs par défaut et niveaux d'aide."""
+    etapes = [{"titre": titre, "questions": [
+        {"variable": variable, "libelle": libelle,
+         "mots": [{"mot": mot, "valeur": valeur} for mot, valeur in mots]}
+        for variable, libelle, mots in questions]} for titre, questions in ETAPES_INTERFACE]
+    niveaux = [{"seuil": seuil, "code": code, "titre": titre, "icone": icone, "action": action}
+               for seuil, code, titre, icone, action in reversed(NIVEAUX_AIDE)]
+    return jsonify({"etapes": etapes, "valeurs_par_defaut": VALEURS_PAR_DEFAUT,
+                    "niveaux_aide": niveaux, "avertissement": AVERTISSEMENT})
 
 
 @app.route("/api", methods=["GET"])
@@ -221,6 +255,11 @@ def detailler_etudiant(numero_etudiant):
     fiche["type_soutien_suggere"] = suggerer_type_de_soutien(contributions) if fiche["niveau_risque"] == "Élevé" else None
     fiche["profil"] = {LIBELLES_FRANCAIS[nom]: (None if pd.isna(valeur) else (valeur.item() if hasattr(valeur, "item") else valeur))
                        for nom, valeur in tableau_etudiant.iloc[0].items()}
+    variables_brutes = {nom: (None if pd.isna(valeur) else (valeur.item() if hasattr(valeur, "item") else valeur))
+                        for nom, valeur in tableau_etudiant.iloc[0].items()}
+    fiche["variables"] = variables_brutes
+    fiche["reponses_en_mots"] = {variable: mot_le_plus_proche(variable, variables_brutes[variable])
+                                 for variable in VARIABLES_INTERFACE if variables_brutes[variable] is not None}
     fiche["avertissement"] = AVERTISSEMENT
     return jsonify(fiche)
 
@@ -253,6 +292,7 @@ def predire():
             "probabilites": {NOMS_NIVEAUX_RISQUE[int(classe)]: round(float(probabilite), 4)
                              for classe, probabilite in zip(modele_risque.classes_, probabilites)},
             "indice_risque": calculer_indice_risque(modele_risque.classes_, probabilites),
+            "niveau_aide": calculer_niveau_aide(float(dict(zip(modele_risque.classes_, probabilites))[2])),
             "facteurs_principaux": facteurs,
             "type_soutien_suggere": suggerer_type_de_soutien(contributions) if code_niveau == 2 else None,
             "avertissement": AVERTISSEMENT,
@@ -298,6 +338,35 @@ def predire_soutien():
     except Exception:
         app.logger.exception("Erreur pendant la prédiction du volet 2")
         return jsonify({"erreur": "Erreur interne pendant la prédiction"}), 500
+
+
+# ------------------------------------------------------------------
+# Pages d'erreur claires (au lieu d'un « Not Found » sec) : un navigateur voit une page avec des liens,
+# un programme (requête JSON) reçoit un JSON.
+# ------------------------------------------------------------------
+PAGE_ERREUR = """<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{titre}</title><style>body{{font-family:system-ui,sans-serif;background:#0f1424;color:#e8ecf8;display:grid;place-items:center;min-height:100vh;margin:0}}
+main{{max-width:520px;padding:24px}}a{{color:#9db4ff}}h1{{margin:0 0 8px}}li{{margin:6px 0}}</style></head><body><main>
+<h1>{titre}</h1><p>{explication}</p><ul>
+<li><a href="/">Évaluer un étudiant</a></li><li><a href="/tableau-de-bord">Tableau de bord du personnel</a></li>
+<li><a href="/projet">Le projet : Jalons 1 et 2, modèle et résultats</a></li></ul></main></body></html>"""
+
+
+def repondre_erreur(code: int, titre: str, explication: str):
+    if request.accept_mimetypes.best_match(["application/json", "text/html"]) == "text/html":   # navigateur
+        return PAGE_ERREUR.format(titre=titre, explication=explication), code
+    return jsonify({"erreur": titre, "details": explication}), code
+
+
+@app.errorhandler(404)
+def page_introuvable(_erreur):
+    return repondre_erreur(404, "Page introuvable", "Cette adresse n'existe pas dans l'API. Voici les pages disponibles :")
+
+
+@app.errorhandler(405)
+def methode_non_permise(_erreur):
+    return repondre_erreur(405, "Cette adresse sert aux programmes, pas au navigateur",
+                           "Elle reçoit des données par POST (envoyées par la page d'évaluation). Pour essayer le modèle, utilise l'interface :")
 
 
 # Point d'entrée pour le développement local (en production, gunicorn lance main:app)

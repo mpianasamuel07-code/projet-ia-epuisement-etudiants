@@ -16,8 +16,16 @@ NIVEAUX = ["Faible", "Moyen", "Élevé"]
 
 
 def test_page_demonstration():
-    reponse = client_de_test.get("/")
+    assert client_de_test.get("/").status_code == 200
+    assert client_de_test.get("/demonstration").status_code == 200
+    reponse = client_de_test.get("/projet")
     assert reponse.status_code == 200 and "Jalon" in reponse.get_data(as_text=True)
+
+
+def test_page_introuvable_lisible():
+    reponse = client_de_test.get("/nexiste-pas", headers={"Accept": "text/html"})
+    assert reponse.status_code == 404 and "Page introuvable" in reponse.get_data(as_text=True)
+    assert "message" in client_de_test.get("/nexiste-pas").get_json() or "erreur" in client_de_test.get("/nexiste-pas").get_json()
 
 
 def test_accueil_json():

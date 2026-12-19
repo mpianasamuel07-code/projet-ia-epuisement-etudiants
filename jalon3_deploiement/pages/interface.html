@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risque d'épuisement – Dossier étudiant</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --texte:#fff; --doux:#c9c1c1; --rouge:#ff2a14; --rouge-fonce:#7a0d08; --bord:#e0301f; --noir:#0a0707; --vert:#34d399; --jaune:#fbbf24; --orange:#fb923c; --urgent:#ef4444; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html { background:#000; }
+  body { margin:0; min-height:100vh; color:var(--texte); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; font-size:17px; line-height:1.45; background:#2a0403; position:relative; isolation:isolate; }
+  /* fond animé : colonnes de lumière verticales derrière un verre cannelé */
+  .fond { position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none; background:#2a0403; }
+  .fond i { position:absolute; display:block; border-radius:50%; will-change:transform; filter:blur(26px); }
+  .fond .b1 { left:-6%; top:12%; width:38vw; height:95vh; background:radial-gradient(ellipse at center,#ff1608 0,rgba(255,22,8,.75) 40%,transparent 72%); animation:monte1 9.5s ease-in-out infinite alternate; }
+  .fond .b2 { left:8%; top:48%; width:24vw; height:58vh; background:radial-gradient(ellipse at center,#ffd2a8 0,#ff6a3c 32%,rgba(255,60,30,.5) 55%,transparent 75%); animation:monte2 7.5s ease-in-out infinite alternate; }
+  .fond .b3 { right:4%; top:-18%; width:30vw; height:80vh; background:radial-gradient(ellipse at center,#ff7a68 0,rgba(255,80,60,.55) 45%,transparent 74%); animation:monte3 10.5s ease-in-out infinite alternate; }
+  .fond .b4 { right:-4%; top:42%; width:34vw; height:90vh; background:radial-gradient(ellipse at center,#ff2a1a 0,rgba(200,20,10,.65) 48%,transparent 74%); animation:monte4 8.5s ease-in-out infinite alternate; }
+  .fond .n1 { left:38%; top:-10%; width:30vw; height:60vh; background:radial-gradient(ellipse at center,#000 30%,rgba(0,0,0,.65) 58%,transparent 78%); animation:monte5 12.0s ease-in-out infinite alternate; }
+  .fond .n2 { left:-6%; bottom:-30%; width:34vw; height:60vh; background:radial-gradient(ellipse at center,#050005 35%,transparent 76%); animation:monte6 10.0s ease-in-out infinite alternate; }
+  @keyframes monte1 { from { transform:translate3d(0,-14%,0) scaleY(.9); } to { transform:translate3d(14%,22%,0) scaleY(1.1); } }
+  @keyframes monte2 { from { transform:translate3d(0,40%,0) scale(.9,1.1); } to { transform:translate3d(35%,-60%,0) scale(1.15,.95); } }
+  @keyframes monte3 { from { transform:translate3d(10%,-10%,0) scaleY(1); } to { transform:translate3d(-40%,40%,0) scaleY(1.2); } }
+  @keyframes monte4 { from { transform:translate3d(0,30%,0) scaleY(1); } to { transform:translate3d(-25%,-36%,0) scaleY(.85); } }
+  @keyframes monte5 { from { transform:translate3d(-30%,0,0); } to { transform:translate3d(60%,40%,0); } }
+  @keyframes monte6 { from { transform:translate3d(0,0,0); } to { transform:translate3d(50%,-30%,0); } }
+  body::after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:repeating-linear-gradient(90deg,rgba(0,0,0,.78) 0,rgba(0,0,0,.25) 3px,rgba(0,0,0,0) 7px,rgba(255,255,255,.10) 9px,rgba(0,0,0,.5) 10px); }
+  @media (prefers-reduced-motion:reduce) { .fond i { animation:none; } }
+  header { padding:26px 32px 8px; max-width:1240px; margin:0 auto; }
+  header h1 { margin:0; font-size:1.7rem; font-weight:700; letter-spacing:.2px; }
+  header p { margin:4px 0 0; color:var(--doux); font-size:.85rem; }
+  nav { max-width:1240px; margin:0 auto; border-bottom:1px solid rgba(255,255,255,.18); padding-bottom:12px !important; margin-top:14px; padding:0 32px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  nav a, nav button { font:inherit; font-size:.9rem; color:var(--doux); text-decoration:none; background:transparent; border:1px solid rgba(255,255,255,.14); border-radius:999px; padding:7px 18px; cursor:pointer; }
+  nav a:hover, nav button:hover { color:#fff; border-color:var(--bord); }
+  nav .actif { color:#fff; background:linear-gradient(135deg,#ff3b1f,#a30f08); border-color:transparent; font-weight:600; }
+  nav .equipe { margin-right:auto; color:#fff; font-weight:600; border:0; padding-left:0; }
+  main { max-width:1240px; margin:0 auto; padding:22px 32px 60px; }
+
+  /* ---------- cartes : deux familles, comme les modèles ---------- */
+  .grille { display:grid; grid-template-columns:repeat(12,1fr); gap:20px; align-items:stretch; }
+  .carte { position:relative; border:1px solid var(--bord); border-radius:18px; padding:22px 24px; overflow:hidden; }
+  .sombre { background:radial-gradient(circle at 50% 30%, rgba(120,120,120,.28), rgba(25,22,22,.92) 70%), #141010; }
+  .rouge  { background:
+      radial-gradient(ellipse 60% 70% at 35% 55%, rgba(255,40,20,.85), transparent 70%),
+      radial-gradient(ellipse 45% 55% at 80% 20%, rgba(190,20,10,.6), transparent 70%), #160606; }
+  .numero { font-size:2.4rem; font-weight:300; letter-spacing:1px; line-height:1; margin:0 0 14px; }
+  .carte h2 { margin:0 0 12px; font-size:1.25rem; font-weight:600; line-height:1.2; }
+  .carte h3 { margin:16px 0 6px; font-size:.78rem; text-transform:uppercase; letter-spacing:1.2px; color:var(--doux); font-weight:600; }
+  .c4 { grid-column:span 4; } .c5 { grid-column:span 5; } .c6 { grid-column:span 6; } .c7 { grid-column:span 7; } .c8 { grid-column:span 8; } .c12 { grid-column:span 12; }
+  .rond-haut { border-radius:42px 18px 18px 18px; } .rond-bas { border-radius:18px 18px 42px 18px; }
+  .pilule { border-radius:60px; } .ovale { border-radius:36px; }
+  @media (max-width:900px) { .c4,.c5,.c6,.c7,.c8 { grid-column:span 12; } main { padding:16px; } }
+
+  .titre-page { margin:6px 0 16px; font-size:1.45rem; font-weight:700; }
+  .carte.sombre { background:linear-gradient(180deg,rgba(14,8,8,.9),rgba(8,4,4,.94)); backdrop-filter:blur(4px); }
+  .carte.cherche { border-radius:34px; margin-bottom:20px; overflow:visible; z-index:5; }
+  .ligne-recherche { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+  .ligne-recherche .champ { flex:1 1 420px; }
+  .ligne-recherche .bouton { margin-top:0; }
+  .recherche-anim { position:relative; min-height:58px; flex:1 1 420px; }
+  .ligne-recherche { min-height:96px; }
+  .declencheur { width:58px; height:58px; border:0; border-radius:18px; background:#000; color:#fff; display:grid; place-items:center; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.5); transition:transform .15s, opacity .2s; }
+  .declencheur:hover { transform:scale(1.06); }
+  .barre-blanche { position:absolute; left:0; top:0; width:58px; height:58px; background:#fff; color:#111; border-radius:18px; overflow:hidden; opacity:0; pointer-events:none;
+    box-shadow:0 8px 26px rgba(0,0,0,.55); transition:width .35s cubic-bezier(.22,1,.36,1), opacity .2s; z-index:30; }
+  .recherche-anim.ouvert .barre-blanche { width:100%; height:auto; opacity:1; pointer-events:auto; }
+  .recherche-anim.ouvert .declencheur { opacity:0; pointer-events:none; }
+  .entete { display:flex; align-items:center; gap:12px; height:58px; padding:0 16px; }
+  .entete input { flex:1; min-width:0; border:0; outline:0; background:transparent; font:inherit; font-size:1.05rem; color:#111; }
+  .entete input::placeholder { color:#c4c4c4; }
+  .effacer { background:transparent; border:0; cursor:pointer; display:grid; place-items:center; padding:4px; }
+  .suggestions { list-style:none; margin:0; padding:0 12px 10px; border-top:1px solid #e3e3e3; max-height:300px; overflow:auto; }
+  .suggestions li { padding:0; }
+  .suggestions button { width:100%; text-align:left; background:transparent; border:0; border-radius:10px; padding:9px 6px; cursor:pointer; font:inherit; color:#111; }
+  .suggestions button:hover, .suggestions button:focus { background:#f1f1f1; outline:0; }
+  .suggestions .nom { font-size:1rem; } .suggestions .nom .reste { color:#9a9a9a; }
+  .suggestions .detail { font-size:.68rem; color:#8a8a8a; margin-top:1px; }
+  .suggestions .aucun { padding:12px 6px; color:#8a8a8a; font-size:.9rem; }
+  .champ label { display:block; margin-bottom:6px; }
+  .deux-colonnes { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:900px) { .deux-colonnes { grid-template-columns:1fr; } }
+  .pied { border-top:1px solid rgba(255,255,255,.18); margin-top:18px; padding-top:16px; text-align:right; }
+  .frise { list-style:none; margin:6px 0 0 4px; padding:0 0 0 18px; border-left:1px solid rgba(255,255,255,.3); }
+  .frise li { position:relative; padding:6px 0; color:var(--doux); font-size:.92rem; }
+  .frise li::before { content:""; position:absolute; left:-23px; top:14px; width:9px; height:9px; border-radius:50%; background:#6d6464; }
+  .frise li.recent { color:#ff6a4d; font-weight:600; } .frise li.recent::before { background:#ff3b1f; }
+  .badge-recent { background:rgba(255,60,40,.25); border:1px solid #ff3b1f; border-radius:8px; padding:2px 10px; margin-left:6px; color:#ff8a7a; }
+  .sous-titre { margin:16px 0 4px; font-size:.95rem; font-weight:600; }
+  .pas-de-ligne .lignes div { border:0; }
+
+  /* ---------- recherche ---------- */
+  .champ { position:relative; }
+  .champ input { width:100%; font:inherit; color:#fff; background:rgba(0,0,0,.55); border:1px solid var(--bord); border-radius:999px; padding:12px 18px; }
+  .champ input::placeholder { color:#9a8f8f; }
+  .champ input:focus { outline:2px solid rgba(255,60,40,.5); }
+  ul.resultats-ancien { list-style:none; margin:8px 0 0; padding:6px; position:absolute; z-index:20; left:0; right:0; max-height:280px; overflow:auto; background:#120a0a; border:1px solid var(--bord); border-radius:18px; box-shadow:0 20px 40px rgba(0,0,0,.6); }
+  ul.resultats button { width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; text-align:left; background:transparent; color:#fff; border:0; border-radius:12px; padding:9px 12px; font:inherit; font-size:.92rem; cursor:pointer; }
+  ul.resultats button:hover, ul.resultats button:focus { background:rgba(255,60,40,.18); }
+  .pastille { font-size:.72rem; padding:2px 10px; border-radius:999px; color:#000; font-weight:700; white-space:nowrap; }
+  .note { color:var(--doux); font-size:.8rem; }
+  .bouton { font:inherit; font-size:.92rem; color:#fff; background:transparent; border:1px solid var(--bord); border-radius:999px; padding:9px 18px; cursor:pointer; }
+  .bouton:hover { background:rgba(255,60,40,.2); }
+  .bouton.plein { background:linear-gradient(135deg,#ff3b1f,#a30f08); border-color:transparent; font-weight:600; }
+
+  /* ---------- dossier ---------- */
+  .identite { display:flex; align-items:center; gap:14px; margin-bottom:6px; }
+  .avatar { width:54px; height:54px; border-radius:50%; font-weight:700; letter-spacing:1px; background:rgba(0,0,0,.45); border:1px solid var(--bord); display:grid; place-items:center; font-size:1.5rem; }
+  .identite b { font-size:1.2rem; display:block; }
+  .tags { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .tag { font-size:.72rem; padding:2px 11px; border-radius:999px; border:1px solid rgba(255,255,255,.35); background:rgba(0,0,0,.35); }
+  .lignes { display:grid; grid-template-columns:1fr 1fr; gap:4px 28px; margin-top:12px; }
+  .lignes div { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.22); font-size:.92rem; }
+  .lignes span { color:var(--doux); } .lignes b { font-weight:600; text-align:right; }
+  @media (max-width:700px) { .lignes { grid-template-columns:1fr; } }
+  .reperes { list-style:none; margin:0; padding:0; }
+  .reperes li { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid rgba(255,255,255,.28); font-size:.95rem; }
+  .reperes li span { color:var(--doux); }
+  .reperes li.vedette { font-size:1.05rem; }
+  .pourcent { font-size:2.6rem; font-weight:700; line-height:1; }
+  .gros { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+
+  /* ---------- évaluation ---------- */
+  fieldset { border:0; margin:0 0 16px; padding:0; }
+  legend { font-weight:600; margin-bottom:8px; padding:0; font-size:.98rem; }
+  .choix { display:flex; flex-wrap:wrap; gap:8px; }
+  .choix input { position:absolute; opacity:0; }
+  .choix label { border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:5px 14px; cursor:pointer; background:rgba(0,0,0,.4); font-size:.88rem; }
+  .choix label:hover { border-color:var(--bord); }
+  #vue-evaluation { --etat:#ff3b1f; }
+  .choix label { transition:background .4s, border-color .4s; }
+  .choix label:has(input:checked) { background:linear-gradient(135deg,var(--etat),color-mix(in srgb, var(--etat) 55%, #000)); border-color:transparent; font-weight:600; box-shadow:0 0 14px -4px var(--etat); }
+  .choix label:has(input:focus-visible) { outline:2px solid #fff; }
+  .aide { border-radius:22px; padding:16px 18px; text-align:center; color:#000; margin:10px 0; }
+  #resultat { display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; }
+  #resultat > .alerte, #resultat > .cadran { margin:0; }
+  #resultat > div:not(.alerte):not(.cadran) { grid-column:1 / -1; }
+  @media (max-width:900px) { #resultat { grid-template-columns:1fr; } }
+  .alerte { --couleur-alerte:#ff3b4a; position:relative; border-radius:30px; padding:18px 18px 18px; margin:10px 0 14px; background:#151517; border:1px solid rgba(255,255,255,.08);
+    box-shadow:inset 0 -26px 30px -22px color-mix(in srgb, var(--couleur-alerte) 45%, transparent), inset 14px 0 26px -22px color-mix(in srgb, var(--couleur-alerte) 40%, transparent); }
+  .alerte-entete { display:flex; align-items:center; gap:14px; color:var(--couleur-alerte); padding:4px 8px 14px; }
+  .alerte-titre { font-size:1.6rem; font-weight:400; letter-spacing:.2px; }
+  .alerte-panneau { background:#242528; border-radius:22px; padding:22px 24px; box-shadow:0 8px 20px -10px rgba(0,0,0,.8), inset 0 -10px 14px -12px color-mix(in srgb, var(--couleur-alerte) 40%, transparent); }
+  .alerte-nombre { font-size:3.4rem; font-weight:300; line-height:1.1; color:#fff; margin-bottom:22px; }
+  .alerte-nombre .variation { font-size:1rem; margin-left:14px; vertical-align:middle; }
+  .alerte-action { font-size:1.05rem; color:#9a9ca3; line-height:1.4; } .alerte-action strong { color:var(--couleur-alerte); font-weight:600; letter-spacing:.3px; }
+  .variation { font-size:.95rem; font-weight:700; margin-left:8px; } .variation.hausse { color:#ff6b5c; } .variation.baisse { color:var(--vert); } .variation.nul { color:var(--doux); }
+  .cadran { --couleur-cadran:#ff5a3c; position:relative; aspect-ratio:480/250; border-radius:30px; overflow:hidden; margin:0 0 16px; border:1px solid rgba(255,255,255,.08);
+    background:radial-gradient(ellipse 45% 60% at 80% 30%, color-mix(in srgb, var(--couleur-cadran) 38%, transparent), transparent 75%), linear-gradient(100deg,#171718 0%,#2b2b2d 45%,#303032 65%,#222223 100%);
+    box-shadow:0 12px 30px -14px color-mix(in srgb, var(--couleur-cadran) 60%, transparent); }
+  .cadran svg { position:absolute; inset:0; width:100%; height:100%; }
+  .cadran-titre { position:absolute; left:24px; top:20px; font-size:1.15rem; font-weight:600; }
+  .cadran-centre { position:absolute; left:0; right:0; top:46%; text-align:center; }
+  .cadran-etiquette { font-size:.82rem; color:#e8e8ea; }
+  .cadran-pourcent { font-size:3.3rem; line-height:1.15; color:var(--couleur-cadran); font-weight:400; margin:4px 0 8px; }
+  .cadran-pastille { display:inline-block; font-weight:600; font-size:.95rem; color:var(--couleur-cadran); padding:5px 26px; border-radius:999px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.1); }
+  .jauge { position:relative; height:14px; border-radius:7px; margin:16px 0 4px; background:linear-gradient(90deg,#34d399 0%,#34d399 50%,#fbbf24 50%,#fbbf24 75%,#fb923c 75%,#fb923c 85%,#ef4444 85%); }
+  .jauge .curseur { position:absolute; top:-6px; width:6px; height:26px; background:#fff; border-radius:3px; box-shadow:0 0 8px #000; transition:left .3s ease; }
+  .legende-jauge { display:flex; justify-content:space-between; font-size:.72rem; color:var(--doux); }
+  .erreur { color:#ff8a7a; font-weight:600; }
+  .vide { text-align:center; color:var(--doux); padding:30px 10px; }
+  .avertissement { color:var(--doux); font-size:.78rem; margin-top:12px; }
+  @media (prefers-reduced-motion:reduce) { .jauge .curseur { transition:none; } }
+</style>
+</head>
+<body>
+<div class="fond" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="n1"></i><i class="n2"></i></div>
+<header>
+  <h1>Risque d'épuisement des étudiants</h1>
+  <p>Ce n'est pas un diagnostic. C'est une estimation statistique, faite sur un jeu de données Kaggle synthétique, pour orienter le soutien.</p>
+</header>
+<nav>
+  <span class="equipe">Équipe 6</span>
+  <button type="button" id="onglet-dossier" class="actif">Dossier étudiant</button>
+  <button type="button" id="onglet-evaluation">Évaluer un étudiant</button>
+  <a href="/tableau-de-bord">Tableau de bord</a>
+  <a href="/projet">Le projet</a>
+</nav>
+
+<main>
+  <!-- ============ VUE 1 : dossier ============ -->
+  <div id="vue-dossier">
+    <h2 class="titre-page">Recherche &amp; Dossier de l'étudiant</h2>
+
+    <section class="carte sombre cherche" aria-labelledby="t-recherche">
+      <h2 id="t-recherche">Chercher un étudiant</h2>
+      <div class="ligne-recherche">
+        <div class="recherche-anim" id="recherche-anim">
+          <button type="button" class="declencheur" id="bouton-ouvrir-recherche" aria-label="Ouvrir la recherche">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          </button>
+          <div class="barre-blanche">
+            <div class="entete">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+              <input type="text" id="champ-recherche" autocomplete="off" placeholder="Nom ou numéro (7 chiffres)…" aria-label="Nom ou numéro d'étudiant">
+              <button type="button" class="effacer" id="bouton-effacer" aria-label="Fermer la recherche">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+              </button>
+            </div>
+            <ul class="suggestions" id="liste-resultats" hidden></ul>
+          </div>
+          <p class="note" style="margin:8px 0 0">Les noms sont fictifs.</p>
+        </div>
+        <button type="button" class="bouton" id="bouton-nouvel-etudiant">+ Répondre sans dossier</button>
+      </div>
+    </section>
+
+    <div class="deux-colonnes">
+      <section class="carte sombre rond-haut" aria-labelledby="t-info">
+        <h2 id="t-info">Informations académiques</h2>
+        <div class="vide" id="info-vide">Choisis un étudiant pour voir son dossier.</div>
+        <div id="info-contenu" hidden></div>
+      </section>
+
+      <section class="carte sombre rond-bas" aria-labelledby="t-historique">
+        <h2 id="t-historique">Historique &amp; Facteurs de suivi</h2>
+        <div class="vide" id="historique-vide">Le dernier relevé apparaît ici.</div>
+        <div id="historique-contenu" hidden></div>
+        <div class="pied"><button type="button" class="bouton plein" id="bouton-vers-evaluation" hidden>Passer à l'évaluation des facteurs →</button></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ VUE 2 : évaluation ============ -->
+  <div id="vue-evaluation" hidden>
+    <div class="grille">
+      <section class="carte sombre rond-haut c6" aria-labelledby="t-vie">
+        <div class="numero">01.</div>
+        <h2 id="t-vie">Vie</h2>
+        <div id="questions-vie"></div>
+      </section>
+      <section class="carte rouge rond-bas c6" aria-labelledby="t-ia">
+        <div class="numero">02.</div>
+        <h2 id="t-ia">Utilisation de l'IA</h2>
+        <div id="questions-ia"></div>
+        <p class="note">Les autres informations viennent du dossier, ou de la valeur habituelle s'il n'y a pas de dossier.</p>
+      </section>
+      <section class="carte rouge ovale c12" aria-labelledby="t-resultat">
+        <div class="numero">03.</div>
+        <h2 id="t-resultat">Résultat</h2>
+        <div id="resultat" aria-live="polite"><div class="vide">Le niveau d'aide s'affiche ici.</div></div>
+        <p class="avertissement">Ce n'est pas un diagnostic.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+"use strict";
+const etat = { configuration: null, registre: [], fiche: null, variables: {}, mots: {}, numero: null, dernierPourcentage: null, minuterie: null, version: 0, dernierResultat: null };
+const COULEURS_PASTILLE = { aucun_signe: "#34d399", a_surveiller: "#fbbf24", recommande: "#fb923c", urgent: "#ef4444" };
+const GENRES = { Female: "Femme", Male: "Homme", Other: "Autre" };
+
+function element(balise, texte, classe) {
+  const noeud = document.createElement(balise);
+  if (texte !== undefined) noeud.textContent = texte;
+  if (classe) noeud.className = classe;
+  return noeud;
+}
+async function lireJson(url, options) {
+  const reponse = await fetch(url, options);
+  if (!reponse.ok) throw new Error("Erreur " + reponse.status);
+  return reponse.json();
+}
+function normaliser(texte) { return texte.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+
+function montrer(vue) {
+  document.getElementById("vue-dossier").hidden = vue !== "dossier";
+  document.getElementById("vue-evaluation").hidden = vue !== "evaluation";
+  document.getElementById("onglet-dossier").classList.toggle("actif", vue === "dossier");
+  document.getElementById("onglet-evaluation").classList.toggle("actif", vue === "evaluation");
+  window.scrollTo(0, 0);
+}
+
+async function demarrer() {
+  document.getElementById("onglet-dossier").addEventListener("click", () => montrer("dossier"));
+  document.getElementById("onglet-evaluation").addEventListener("click", () => {
+    if (!etat.configuration) return;
+    if (!etat.numero && !Object.keys(etat.variables).length) ouvrirDossier(null);
+    montrer("evaluation");
+  });
+  document.getElementById("bouton-vers-evaluation").addEventListener("click", () => montrer("evaluation"));
+  document.getElementById("bouton-ouvrir-recherche").addEventListener("click", ouvrirRecherche);
+  document.getElementById("bouton-effacer").addEventListener("click", () => { fermerRecherche(); etat.fiche = null; etat.numero = null; construireDossier(); });
+  try {
+    const [configuration, registre] = await Promise.all([lireJson("/api/interface"), lireJson("/api/registre")]);
+    etat.configuration = configuration;
+    etat.registre = registre.etudiants;
+  } catch (erreur) {
+    document.getElementById("info-vide").textContent = "Impossible de joindre l'API. Vérifie que le serveur tourne.";
+    return;
+  }
+  document.getElementById("champ-recherche").addEventListener("input", afficherResultatsRecherche);
+  document.getElementById("bouton-nouvel-etudiant").addEventListener("click", async () => { await ouvrirDossier(null); montrer("evaluation"); });
+}
+
+function ouvrirRecherche() {
+  document.getElementById("recherche-anim").classList.add("ouvert");
+  setTimeout(() => document.getElementById("champ-recherche").focus(), 150);
+}
+function fermerRecherche() {
+  document.getElementById("champ-recherche").value = "";
+  document.getElementById("liste-resultats").hidden = true;
+  document.getElementById("recherche-anim").classList.remove("ouvert");
+}
+
+function afficherResultatsRecherche() {
+  const liste = document.getElementById("liste-resultats");
+  const brut = document.getElementById("champ-recherche").value.trim();
+  const saisie = normaliser(brut);
+  liste.replaceChildren();
+  if (saisie.length < 1) { liste.hidden = true; return; }
+  const trouves = etat.registre.filter(e => normaliser(e.nom).includes(saisie) || e.numero_etudiant.includes(saisie))
+    .sort((a, b) => Number(normaliser(b.nom).startsWith(saisie)) - Number(normaliser(a.nom).startsWith(saisie))).slice(0, 6);
+  if (!trouves.length) { liste.appendChild(element("li", "Aucun étudiant trouvé.", "aucun")); liste.hidden = false; return; }
+  for (const etudiant of trouves) {
+    const ligne = document.createElement("li");
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    const nom = element("div", undefined, "nom");
+    const debut = normaliser(etudiant.nom).startsWith(saisie) ? saisie.length : 0;
+    nom.append(document.createTextNode(etudiant.nom.slice(0, debut)), element("span", etudiant.nom.slice(debut), "reste"));
+    const detail = element("div", etudiant.numero_etudiant + " · " + etudiant.niveau_aide.titre, "detail");
+    bouton.append(nom, detail);
+    bouton.addEventListener("click", () => ouvrirDossier(etudiant.numero_etudiant));
+    ligne.appendChild(bouton);
+    liste.appendChild(ligne);
+  }
+  liste.hidden = false;
+}
+
+function motLePlusProche(question, valeur) {
+  const proches = question.mots.map(m => ({ m, ecart: typeof m.valeur === "number" ? Math.abs(m.valeur - valeur) : (m.valeur === valeur ? 0 : 1e9) }));
+  proches.sort((a, b) => a.ecart - b.ecart);
+  return proches[0].m.mot;
+}
+
+async function ouvrirDossier(numero) {
+  document.getElementById("liste-resultats").hidden = true;
+  etat.dernierPourcentage = null;
+  etat.numero = numero;
+  etat.fiche = null;
+  if (numero) {
+    try {
+      const fiche = await lireJson("/api/etudiants/" + encodeURIComponent(numero));
+      etat.fiche = fiche;
+      etat.variables = Object.assign({}, fiche.variables);
+      etat.mots = Object.assign({}, fiche.reponses_en_mots);
+      document.getElementById("champ-recherche").value = fiche.nom + " · " + fiche.numero_etudiant;
+      document.getElementById("recherche-anim").classList.add("ouvert");
+    } catch (erreur) {
+      document.getElementById("info-vide").textContent = "Dossier introuvable.";
+      return;
+    }
+  } else {
+    etat.variables = Object.assign({}, etat.configuration.valeurs_par_defaut);
+    etat.mots = {};
+    for (const etape of etat.configuration.etapes) for (const question of etape.questions) {
+      etat.mots[question.variable] = motLePlusProche(question, etat.variables[question.variable]);
+    }
+  }
+  construireDossier();
+  construireQuestions();
+  calculer();
+}
+
+function ligneInfo(libelle, valeur) {
+  const ligne = document.createElement("div");
+  ligne.append(element("span", libelle), element("b", String(valeur)));
+  return ligne;
+}
+
+function hachage(texte) { let h = 0; for (const c of texte) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+const CONSEILLERS = ["Dr. M. Laurent", "Mme S. Tremblay", "M. K. Bouchard", "Dre A. Gagnon", "M. J. Roy"];
+const FACULTES = ["Management & Ingénierie", "Sciences & Technologies", "Génie & Informatique", "Administration"];
+const HISTORIQUE_1 = ["Premier contact · Stress modéré", "Première rencontre · Charge d'étude normale", "Accueil · Rythme de sommeil à surveiller"];
+const HISTORIQUE_2 = ["Suivi intermédiaire · Charge d'étude élevée", "Suivi · Utilisation de l'IA en hausse", "Suivi · Motivation variable"];
+
+function ligneRepere(libelle, valeur) {
+  const li = document.createElement("li");
+  li.append(element("span", libelle), element("b", valeur));
+  return li;
+}
+
+function construireDossier() {
+  const fiche = etat.fiche;
+  const info = document.getElementById("info-contenu");
+  const historique = document.getElementById("historique-contenu");
+  document.getElementById("info-vide").hidden = !!fiche;
+  document.getElementById("historique-vide").hidden = !!fiche;
+  info.hidden = !fiche; historique.hidden = !fiche;
+  document.getElementById("bouton-vers-evaluation").hidden = !fiche;
+  if (!fiche) return;
+  const hache = hachage(fiche.numero_etudiant);
+
+  const identite = element("div", undefined, "identite");
+  const nom = element("div"); nom.append(element("b", fiche.nom + " • " + fiche.numero_etudiant));
+  const etiquettes = element("div", undefined, "tags");
+  const actif = element("span", "Dossier actif", "tag"); actif.style.borderColor = "#ff3b1f"; actif.style.color = "#ff6a4d";
+  etiquettes.append(actif, element("span", "Année " + fiche.annee, "tag"));
+  nom.appendChild(etiquettes);
+  identite.append(element("div", fiche.nom.split(" ").map(m => m[0]).slice(0, 2).join(""), "avatar"), nom);
+
+  const groupe1 = element("div", undefined, "lignes pas-de-ligne"); groupe1.style.gridTemplateColumns = "1fr";
+  groupe1.append(ligneInfo("Programme", fiche.programme), ligneInfo("Niveau", "Année " + fiche.annee),
+    ligneInfo("Crédits inscrits", (12 + hache % 7) + " crédits"), ligneInfo("Statut", "Temps plein (Présentiel)"));
+  const groupe2 = element("div", undefined, "lignes pas-de-ligne"); groupe2.style.gridTemplateColumns = "1fr";
+  groupe2.style.borderTop = "1px solid rgba(255,255,255,.25)"; groupe2.style.marginTop = "10px"; groupe2.style.paddingTop = "6px";
+  groupe2.append(ligneInfo("Conseiller référent", CONSEILLERS[hache % CONSEILLERS.length]),
+    ligneInfo("Faculté", FACULTES[(hache >>> 3) % FACULTES.length]),
+    ligneInfo("Date d'admission", "Septembre " + (2027 - fiche.annee)));
+  const note = element("p", "Détails du dossier fictifs (jeu de données synthétique).", "note");
+  info.replaceChildren(identite, groupe1, groupe2, note);
+  historique.replaceChildren();
+}
+
+function mettreAJourHistorique(aide, resultats, pourcentage) {
+  const conteneur = document.getElementById("historique-contenu");
+  if (!etat.fiche) return;
+  const hache = hachage(etat.fiche.numero_etudiant);
+  const titre1 = element("div", "Historique des évaluations", "sous-titre");
+  const frise = document.createElement("ul"); frise.className = "frise";
+  frise.append(element("li", "Octobre 2025 : " + HISTORIQUE_1[hache % 3]), element("li", "Novembre 2025 : " + HISTORIQUE_2[(hache >>> 2) % 3]));
+  const recent = element("li", undefined, "recent");
+  recent.append("Relevé récent : ");
+  recent.appendChild(element("span", "Risque « " + resultats.niveau_risque + " » estimé à " + pourcentage.toFixed(1) + " %", "badge-recent"));
+  frise.appendChild(recent);
+
+  const titre2 = element("div", "Facteurs de base & contexte", "sous-titre");
+  const liste = document.createElement("ul"); liste.className = "reperes";
+  const libelles = { stress_level: "Stress habituel", motivation_score: "Motivation", daily_study_hours: "Engagement académique", ai_dependency_score: "Dépendance à l'IA" };
+  for (const [variable, libelle] of Object.entries(libelles)) {
+    const mot = etat.mots[variable]; if (mot) liste.appendChild(ligneRepere(libelle, mot));
+  }
+  const niveau = element("p", undefined, "note");
+  niveau.textContent = "Niveau d'aide : " + aide.titre;
+  conteneur.replaceChildren(titre1, frise, titre2, liste, niveau);
+}
+
+function construireQuestions() {
+  const conteneurs = [document.getElementById("questions-vie"), document.getElementById("questions-ia")];
+  etat.configuration.etapes.forEach((etape, position) => {
+    const conteneur = conteneurs[position];
+    conteneur.replaceChildren();
+    for (const question of etape.questions) {
+      const groupe = document.createElement("fieldset");
+      groupe.appendChild(element("legend", question.libelle));
+      const choix = element("div", undefined, "choix");
+      for (const option of question.mots) {
+        const etiquette = document.createElement("label");
+        const bouton = document.createElement("input");
+        bouton.type = "radio"; bouton.name = question.variable; bouton.value = option.mot;
+        bouton.checked = etat.mots[question.variable] === option.mot;
+        bouton.addEventListener("change", () => {
+          etat.mots[question.variable] = option.mot;
+          etat.variables[question.variable] = option.valeur;
+          planifierCalcul();
+        });
+        etiquette.append(bouton, element("span", option.mot));
+        choix.appendChild(etiquette);
+      }
+      groupe.appendChild(choix);
+      conteneur.appendChild(groupe);
+    }
+  });
+}
+
+function planifierCalcul() { clearTimeout(etat.minuterie); etat.minuterie = setTimeout(calculer, 300); }
+
+async function calculer() {
+  const version = ++etat.version;
+  try {
+    const donnees = {};
+    for (const [nom, valeur] of Object.entries(etat.variables)) if (valeur !== null) donnees[nom] = valeur;
+    const reponse = await lireJson("/predire", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(donnees) });
+    if (version !== etat.version) return;
+    afficherResultat(reponse.resultats);
+  } catch (erreur) {
+    document.getElementById("resultat").replaceChildren(element("p", "Le calcul a échoué. Réessaie dans un instant.", "erreur"));
+  }
+}
+
+
+const COULEURS_CADRAN = { aucun_signe: "#22f08a", a_surveiller: "#fbbf24", recommande: "#ff8a3d", urgent: "#ff5a3c" };
+
+function construireCadran(pourcentage, aide) {
+  const couleur = COULEURS_CADRAN[aide.code];
+  const centreX = 240, centreY = 560, rayon = 510;
+  const angleDebut = Math.atan2(110 - centreY, -centreX), angleFin = Math.atan2(110 - centreY, centreX);
+  const angle = angleDebut + (Math.min(Math.max(pourcentage, 0), 100) / 100) * (angleFin - angleDebut);
+  const pointX = centreX + rayon * Math.cos(angle), pointY = centreY + rayon * Math.sin(angle);
+  const carte = element("div", undefined, "cadran");
+  carte.style.setProperty("--couleur-cadran", couleur);
+  carte.innerHTML =
+    '<svg viewBox="0 0 480 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+    '<defs><linearGradient id="fondArc" x1="0" x2="1"><stop offset="0" stop-color="' + couleur + '" stop-opacity=".15"/><stop offset="1" stop-color="' + couleur + '" stop-opacity=".45"/></linearGradient></defs>' +
+    '<path d="M 0 110 A 510 510 0 0 1 480 110" fill="none" stroke="url(#fondArc)" stroke-width="3.5" stroke-linecap="round"/>' +
+    '<path class="arc-valeur" d="M 0 110 A 510 510 0 0 1 480 110" pathLength="100" fill="none" stroke="' + couleur + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + pourcentage.toFixed(2) + ' 100" style="filter:drop-shadow(0 0 6px ' + couleur + ')"/>' +
+    '<circle cx="' + pointX.toFixed(1) + '" cy="' + pointY.toFixed(1) + '" r="8" fill="' + couleur + '" style="filter:drop-shadow(0 0 6px ' + couleur + ')"/></svg>';
+  const entete = element("div", "Risque d'épuisement", "cadran-titre");
+  const centre = element("div", undefined, "cadran-centre");
+  centre.append(element("div", "Niveau de risque estimé", "cadran-etiquette"), element("div", pourcentage.toFixed(0) + "%", "cadran-pourcent"), element("div", aide.titre, "cadran-pastille"));
+  carte.append(entete, centre);
+  return carte;
+}
+
+function afficherResultat(resultats) {
+  const aide = resultats.niveau_aide;
+  const pourcentage = Math.round(aide.probabilite_eleve * 1000) / 10;
+  mettreAJourHistorique(aide, resultats, pourcentage);
+
+  const couleur = COULEURS_PASTILLE[aide.code];
+  const carte = element("div", undefined, "alerte");
+  carte.style.setProperty("--couleur-alerte", couleur);
+  const entete = element("div", undefined, "alerte-entete");
+  const symbole = aide.code === "aucun_signe"
+    ? '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.5l3 3 5-6"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2L2.6 19.5h18.8L12 3.2z"/><path d="M12 9.5v4.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg>';
+  const icone = element("span", undefined, "alerte-icone"); icone.innerHTML = symbole;
+  entete.append(icone, element("span", aide.titre, "alerte-titre"));
+  const panneau = element("div", undefined, "alerte-panneau");
+  const nombre = element("div", undefined, "alerte-nombre");
+  nombre.append(pourcentage.toFixed(1) + " %");
+  if (etat.dernierPourcentage !== null) {
+    const ecart = Math.round((pourcentage - etat.dernierPourcentage) * 10) / 10;
+    const fleche = ecart > 0 ? "▲ +" + ecart.toFixed(1) : ecart < 0 ? "▼ " + ecart.toFixed(1) : "= 0.0";
+    nombre.appendChild(element("span", fleche + " pt", "variation " + (ecart > 0 ? "hausse" : ecart < 0 ? "baisse" : "nul")));
+  }
+  etat.dernierPourcentage = pourcentage;
+  const action = element("div", undefined, "alerte-action");
+  action.append(element("strong", "ACTION"), element("span", " " + aide.action));
+  panneau.append(nombre, action);
+  carte.append(entete, panneau);
+
+  const ligne = element("p", "Probabilité de niveau « Élevé »", "note");
+
+  document.getElementById("vue-evaluation").style.setProperty("--etat", COULEURS_CADRAN[aide.code]);
+  const cadran = construireCadran(pourcentage, aide);
+
+  const facteurs = element("div");
+  facteurs.appendChild(element("h3", "Ce qui pèse le plus"));
+  const liste = document.createElement("ul"); liste.className = "reperes";
+  for (const facteur of resultats.facteurs_principaux.slice(0, 3)) {
+    const li = document.createElement("li");
+    li.append(element("span", facteur.libelle.replace(/\s*\(.*?\)/g, "")), element("b", (facteur.effet.indexOf("augmente") >= 0 ? "▲ " : "▼ ") + facteur.effet));
+    liste.appendChild(li);
+  }
+  facteurs.appendChild(liste);
+  document.getElementById("resultat").replaceChildren(carte, cadran, facteurs);
+}
+
+demarrer();
+</script>
+</body>
+</html>
