@@ -1,6 +1,6 @@
 # Risque d'épuisement chez les étudiants – Équipe 6
 
-Projet universitaire d'IA (cours « Projet IA : Méthodologie et déploiement », Collège La Cité).
+Projet d'IA (cours « Projet IA : Méthodologie et déploiement », Collège La Cité).
 
 > **Estimation, pas un diagnostic.** Ce projet estime un niveau de risque à partir de données **synthétiques**. Il ne remplace ni un professionnel de la santé, ni un conseiller, et ne décrit aucun vrai étudiant.
 
